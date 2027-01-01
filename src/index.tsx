@@ -5,11 +5,12 @@ import '@fontsource/baloo-bhaijaan-2/600.css';
 import '@fontsource/amiri/700.css';
 import episodes from './episodes.json';
 import timings from './timings.json';
+import mouths from './mouths.json';
 
 const wait = delayRender('fonts');
 Promise.all(['800 40px "Baloo Bhaijaan 2"', '600 40px "Baloo Bhaijaan 2"', '700 40px Amiri'].map((f) => document.fonts.load(f, 'بيت النور'))).then(() => continueRender(wait));
 
-type Beat = {vo?: string; who?: string; bg: string; cap?: string; chars?: string[]; src?: string; sfx?: string; rain?: boolean; title?: string; sub?: string; ayah?: string; dur?: number; side?: string; flip?: boolean};
+type Beat = {vo?: string; hook?: boolean; who?: string; bg: string; cap?: string; chars?: string[]; src?: string; sfx?: string; rain?: boolean; title?: string; sub?: string; ayah?: string; dur?: number; side?: string; flip?: boolean};
 type Id = keyof typeof episodes;
 const FPS = 24;
 const GOLD = '#FFD45E', NIGHT = '#10233F';
@@ -24,8 +25,9 @@ const Bg: React.FC<{b: Beat; k: number}> = ({b, k}) => {
   const f = useCurrentFrame(); const {durationInFrames: d} = useVideoConfig();
   const s = {width: '100%', height: '100%', objectFit: 'cover'} as const;
   if (b.bg.endsWith('.mp4')) return <OffthreadVideo muted src={staticFile(b.bg)} style={s} />;
-  const a = k % 2 ? [1.13, 1.03] : [1.02, 1.12];
-  return <Img src={staticFile(b.bg)} style={{...s, scale: interpolate(f, [0, d], a), translate: `${interpolate(f, [0, d], k % 2 ? [14, -14] : [-14, 14])}px 0px`}} />;
+  const a = k % 2 ? [1.32, 1.2] : [1.02, 1.12];
+  const zoom = b.hook ? interpolate(f, [0, 9, d], [1.9, 1.25, 1.36], {...clamp, easing: Easing.out(Easing.cubic)}) : interpolate(f, [0, d], a);
+  return <Img src={staticFile(b.bg)} style={{...s, scale: zoom, translate: `${interpolate(f, [0, d], k % 2 ? [14, -14] : [-14, 14])}px 0px`}} />;
 };
 const Rain: React.FC = () => {
   const f = useCurrentFrame(); const {width, height} = useVideoConfig();
@@ -36,13 +38,14 @@ const Rain: React.FC = () => {
 };
 const Chars: React.FC<{b: Beat; prev?: Beat}> = ({b, prev}) => {
   const f = useCurrentFrame(); const {fps, width, height} = useVideoConfig(); const tall = height > width;
-  const H = tall ? 800 : 800;
+  const H = 800;
   return <>{(b.chars ?? []).map((c, i, all) => {
     const inn = prev?.chars?.includes(c) ? 1 : spring({frame: f, fps, config: {damping: 14}});
     const talk = b.who === c; const t = f / fps;
     const lift = talk ? Math.abs(Math.sin(t * 7)) * 13 : Math.sin(t * 2 + i) * 3;
-    const slot = tall ? (all.length === 1 ? 0.3 : [0.25, 0.64][i]) : b.side === 'right' ? 0.84 : all.length === 1 ? 0.25 : all.length === 2 ? [0.2, 0.8][i] : [0.17, 0.66, 0.85][i];
-    return <Img key={c} src={staticFile(`${c}.png`)} style={{position: 'absolute', height: H * SCALE[c], left: width * slot, bottom: -30 + lift - (1 - inn) * 900, translate: '-50% 0', transformOrigin: '50% 100%', rotate: `${talk ? Math.sin(t * 5) * 1.6 : 0}deg`, scale: b.side === 'right' ? '-1 1' : '1 1', filter: 'drop-shadow(0 12px 14px rgba(0,0,0,.35))'}} />;
+    const mouth = talk ? (mouths as Record<string, string>)[b.vo!][f] ?? '0' : '0';
+    const slot = b.hook ? 0.5 : tall ? (all.length === 1 ? 0.3 : [0.25, 0.64][i]) : b.side === 'right' ? 0.84 : all.length === 1 ? 0.25 : all.length === 2 ? [0.2, 0.8][i] : [0.17, 0.66, 0.85][i];
+    return <Img key={c} src={staticFile(`${c}_${mouth}.png`)} style={{position: 'absolute', height: H * SCALE[c] * (b.hook ? 1.9 : 1), left: width * slot, bottom: (b.hook ? -560 : -30) + lift - (1 - inn) * 900, translate: '-50% 0', transformOrigin: '50% 100%', rotate: `${talk ? Math.sin(t * 5) * 1.6 : 0}deg`, scale: b.side === 'right' ? '-1 1' : '1 1', filter: 'drop-shadow(0 12px 14px rgba(0,0,0,.35))'}} />;
   })}</>;
 };
 const Caption: React.FC<{b: Beat}> = ({b}) => {
@@ -54,8 +57,8 @@ const Caption: React.FC<{b: Beat}> = ({b}) => {
   let at = 0, cur = 0, start = 0;
   parts.forEach((p, i) => { if (f >= at) { cur = i; start = at; } at += (spoken(p) / sum) * d; });
   const pop = spring({frame: f - start, fps, config: {damping: 15, stiffness: 170}});
-  return <div dir="rtl" style={{position: 'absolute', left: tall ? 70 : 200, right: tall ? 70 : 200, ...(tall ? {top: 250} : {bottom: 54}), textAlign: 'center'}}>
-    <span style={{display: 'inline-block', fontFamily: ui, fontWeight: 800, fontSize: tall ? 82 : 62, lineHeight: 1.35, color: b.who ? 'white' : GOLD, background: 'rgba(16,35,63,.82)', borderRadius: 34, padding: tall ? '20px 42px 24px' : '8px 40px 12px', scale: 0.9 + 0.1 * pop, opacity: interpolate(pop, [0, 0.4], [0, 1], clamp)}}>{parts[cur]}</span>
+  return <div dir="rtl" style={{position: 'absolute', left: tall ? 70 : 200, right: tall ? 70 : 200, ...(tall ? {top: 250} : {bottom: b.hook ? 420 : 54}), textAlign: 'center'}}>
+    <span style={{display: 'inline-block', fontFamily: ui, fontWeight: 800, fontSize: (tall ? 82 : 62) * (b.hook ? 1.35 : 1), lineHeight: 1.35, color: b.hook ? NIGHT : b.who ? 'white' : GOLD, background: b.hook ? GOLD : 'rgba(16,35,63,.82)', borderRadius: 34, padding: tall ? '20px 42px 24px' : '8px 40px 12px', scale: 0.9 + 0.1 * pop, opacity: interpolate(pop, [0, 0.4], [0, 1], clamp)}}>{parts[cur]}</span>
   </div>;
 };
 const Source: React.FC<{b: Beat}> = ({b}) => {
@@ -103,7 +106,7 @@ const Banner: React.FC = () => <AbsoluteFill style={{background: NIGHT}}>
   <Img src={staticFile('town.png')} style={{width: '100%', height: '100%', objectFit: 'cover'}} /><AbsoluteFill style={{background: 'rgba(8,16,36,.35)'}} />
   {/* text and faces stay inside YouTube's 1546x423 safe area */}
   <div dir="rtl" style={{position: 'absolute', right: 560, top: 505, width: 800, textAlign: 'center', fontFamily: ui, color: '#FFF6D8'}}><div style={{fontWeight: 800, fontSize: 205, lineHeight: 1.15, textShadow: `0 0 14px ${GOLD}, 0 0 50px #FF9D2E`}}>بيت النور</div><div style={{fontWeight: 600, fontSize: 56}}>قصص الأنبياء وآداب الإسلام للعائلة</div></div>
-  <Head c="ahmad" h={1150} style={{left: 530, top: 530}} /><Head c="maryam" h={1090} style={{left: 880, top: 560}} /><Head c="salim" h={950} style={{left: 690, top: 640}} />
+  <Head c="ahmad" h={1150} style={{left: 500, top: 520}} /><Head c="maryam_0" h={1090} style={{left: 900, top: 540}} /><Head c="salim" h={950} style={{left: 700, top: 745}} />
 </AbsoluteFill>;
 const Thumb: React.FC = () => <AbsoluteFill><Img src={staticFile('storm.png')} style={{width: '100%', height: '100%', objectFit: 'cover', scale: 1.25, translate: '90px 60px'}} />
   <Head c="salim" h={1000} style={{left: 10, top: 130}} />
