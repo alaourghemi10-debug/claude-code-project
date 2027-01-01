@@ -122,9 +122,11 @@ const Head: React.FC<{c: string; h: number; style?: React.CSSProperties}> = ({c,
 const Avatar: React.FC = () => <AbsoluteFill style={{background: `radial-gradient(circle at 50% 42%, ${GOLD} 0%, #FF9D2E 48%, #C8501B 100%)`}}><Head c="salim" h={1500} style={{left: 118, top: 70}} /></AbsoluteFill>;
 const Banner: React.FC = () => <AbsoluteFill style={{background: NIGHT}}>
   <Img src={staticFile('town.png')} style={{width: '100%', height: '100%', objectFit: 'cover'}} /><AbsoluteFill style={{background: 'rgba(8,16,36,.35)'}} />
-  {/* text and faces stay inside YouTube's 1546x423 safe area */}
+  {/* shrunk well inside YouTube's 1546x423 safe area, so an off-centre crop in the phone app still shows it all */}
+  <AbsoluteFill style={{scale: 0.68}}>
   <div dir="rtl" style={{position: 'absolute', right: 560, top: 505, width: 800, textAlign: 'center', fontFamily: ui, color: '#FFF6D8'}}><div style={{fontWeight: 800, fontSize: 205, lineHeight: 1.15, textShadow: `0 0 14px ${GOLD}, 0 0 50px #FF9D2E`}}>بيت النور</div><div style={{fontWeight: 600, fontSize: 56}}>قصص الأنبياء وآداب الإسلام للعائلة</div></div>
-  <Head c="ahmad" h={1150} style={{left: 500, top: 520}} /><Head c="maryam_0" h={1090} style={{left: 900, top: 540}} /><Head c="salim" h={720} style={{left: 745, top: 690}} />
+  <Head c="ahmad" h={1150} style={{left: 500, top: 520}} /><Head c="maryam_0" h={1090} style={{left: 900, top: 540}} /><Head c="salim" h={915} style={{left: 690, top: 742}} />
+  </AbsoluteFill>
 </AbsoluteFill>;
 const Thumb: React.FC = () => <AbsoluteFill><Img src={staticFile('storm.png')} style={{width: '100%', height: '100%', objectFit: 'cover', scale: 1.25, translate: '90px 60px'}} />
   <Head c="salim" h={1000} style={{left: 10, top: 130}} />
