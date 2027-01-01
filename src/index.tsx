@@ -55,8 +55,8 @@ const Chars: React.FC<{b: Beat; prev?: Beat}> = ({b, prev}) => {
     const talk = b.who === c; const t = f / fps;
     const lift = talk ? Math.abs(Math.sin(t * 7)) * 13 : Math.sin(t * 2 + i) * 3;
     const mouth = talk ? (mouths as Record<string, string>)[b.vo!][f] ?? '0' : '0';
-    const slot = b.hook ? 0.5 : tall ? (all.length === 1 ? 0.3 : [0.25, 0.64][i]) : b.side === 'right' ? 0.84 : all.length === 1 ? 0.25 : all.length === 2 ? [0.2, 0.8][i] : [0.17, 0.66, 0.85][i];
-    return <Img key={c} src={staticFile(`${c}_${mouth}.png`)} style={{position: 'absolute', height: H * SCALE[c] * (b.hook ? 1.9 : 1), left: width * slot, bottom: (b.hook ? -560 : -30) + lift - (1 - inn) * 900, translate: '-50% 0', transformOrigin: '50% 100%', rotate: `${talk ? Math.sin(t * 5) * 1.6 : 0}deg`, scale: b.side === 'right' ? '-1 1' : '1 1', filter: 'drop-shadow(0 12px 14px rgba(0,0,0,.35))'}} />;
+    const slot = b.hook ? 0.5 : tall ? (all.length === 1 ? 0.3 : [0.25, 0.64][i]) : b.side === 'left' ? 0.1 : all.length === 1 ? 0.25 : all.length === 2 ? [0.2, 0.8][i] : [0.17, 0.66, 0.85][i];
+    return <Img key={c} src={staticFile(`${c}_${mouth}.png`)} style={{position: 'absolute', height: H * SCALE[c] * (b.hook ? 1.9 : 1), left: width * slot, bottom: (b.hook ? -560 : -30) + lift - (1 - inn) * 900, translate: '-50% 0', transformOrigin: '50% 100%', rotate: `${talk ? Math.sin(t * 5) * 1.6 : 0}deg`, filter: 'drop-shadow(0 12px 14px rgba(0,0,0,.35))'}} />;
   })}</>;
 };
 const Caption: React.FC<{b: Beat}> = ({b}) => {

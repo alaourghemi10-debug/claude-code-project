@@ -11,7 +11,7 @@
   {"vo": "b3", "bg": "ark_board.png", "cap": "وحمل فيها المؤمنين|ومن كل نوع زوجين", "src": "سورة هود: 40"},
   {"vo": "b4", "bg": "storm.mp4", "sfx": "storm", "rain": true, "cap": "وجاء الطوفان!|ماء من السماء، وماء من الأرض|والسفينة تجري بحفظ الله", "src": "سورة القمر: 11-14"},
   {"vo": "b5", "bg": "judi.png", "sfx": "calm", "cap": "ثم هدأ كل شيء|واستقرت السفينة على جبل الجودي", "src": "سورة هود: 44"},
-  {"vo": "c1", "who": "salim", "bg": "robot.mp4", "sfx": "robot", "cap": "بسم الله، محاولة رابعة...|إنه يمشي! نجحنا!", "chars": ["salim"], "side": "right"},
+  {"vo": "c1", "who": "salim", "bg": "robot.mp4", "sfx": "robot", "cap": "بسم الله، محاولة رابعة...|إنه يمشي! نجحنا!", "chars": ["salim"], "side": "left"},
   {"vo": "c2", "who": "ahmad", "bg": "room.png", "cap": "الصبر يا سليم|أن تحاول من جديد وتستعين بالله", "chars": ["salim", "maryam", "ahmad"], "flip": true},
   {"vo": "c3", "who": "salim", "bg": "room.png", "cap": "وأنتم، ما الشيء الذي لن تستسلموا فيه؟", "chars": ["salim"], "flip": true},
   {"title": "بيت النور", "sub": "حلقة جديدة كل جمعة", "bg": "judi.png", "dur": 3}]},
