@@ -1,0 +1,115 @@
+import React from 'react';
+import {AbsoluteFill, Audio, Composition, Easing, Img, OffthreadVideo, Sequence, Still, continueRender, delayRender, interpolate, random, registerRoot, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import '@fontsource/baloo-bhaijaan-2/800.css';
+import '@fontsource/baloo-bhaijaan-2/600.css';
+import '@fontsource/amiri/700.css';
+import episodes from './episodes.json';
+import timings from './timings.json';
+
+const wait = delayRender('fonts');
+Promise.all(['800 40px "Baloo Bhaijaan 2"', '600 40px "Baloo Bhaijaan 2"', '700 40px Amiri'].map((f) => document.fonts.load(f, 'بيت النور'))).then(() => continueRender(wait));
+
+type Beat = {vo?: string; who?: string; bg: string; cap?: string; chars?: string[]; src?: string; sfx?: string; rain?: boolean; title?: string; sub?: string; ayah?: string; dur?: number; side?: string; flip?: boolean};
+type Id = keyof typeof episodes;
+const FPS = 24;
+const GOLD = '#FFD45E', NIGHT = '#10233F';
+const ui = '"Baloo Bhaijaan 2"';
+const SCALE: Record<string, number> = {salim: 0.8, ahmad: 1, maryam: 0.95};
+const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
+const beatsOf = (id: Id) => episodes[id].beats as Beat[];
+const frames = (b: Beat) => Math.round(((b.vo ? (timings as Record<string, number>)[b.vo] : b.dur!) + (b.vo ? 0.45 : 0)) * FPS);
+const total = (id: Id) => beatsOf(id).reduce((n, b) => n + frames(b), 0);
+
+const Bg: React.FC<{b: Beat; k: number}> = ({b, k}) => {
+  const f = useCurrentFrame(); const {durationInFrames: d} = useVideoConfig();
+  const s = {width: '100%', height: '100%', objectFit: 'cover'} as const;
+  if (b.bg.endsWith('.mp4')) return <OffthreadVideo muted src={staticFile(b.bg)} style={s} />;
+  const a = k % 2 ? [1.13, 1.03] : [1.02, 1.12];
+  return <Img src={staticFile(b.bg)} style={{...s, scale: interpolate(f, [0, d], a), translate: `${interpolate(f, [0, d], k % 2 ? [14, -14] : [-14, 14])}px 0px`}} />;
+};
+const Rain: React.FC = () => {
+  const f = useCurrentFrame(); const {width, height} = useVideoConfig();
+  return <AbsoluteFill>{Array.from({length: 130}, (_, i) => {
+    const y = (random(`y${i}`) * 1.3 + f * (0.05 + 0.03 * random(`v${i}`))) % 1.3 - 0.15;
+    return <div key={i} style={{position: 'absolute', left: random(`x${i}`) * width * 1.1 - y * 90, top: y * height, width: 2.5, height: 60 + 50 * random(`h${i}`), background: 'rgba(205,228,255,.42)', rotate: '8deg'}} />;
+  })}<AbsoluteFill style={{background: 'white', opacity: [40, 42, 120, 123].includes(f) ? 0.45 : 0}} /></AbsoluteFill>;
+};
+const Chars: React.FC<{b: Beat; prev?: Beat}> = ({b, prev}) => {
+  const f = useCurrentFrame(); const {fps, width, height} = useVideoConfig(); const tall = height > width;
+  const H = tall ? 800 : 800;
+  return <>{(b.chars ?? []).map((c, i, all) => {
+    const inn = prev?.chars?.includes(c) ? 1 : spring({frame: f, fps, config: {damping: 14}});
+    const talk = b.who === c; const t = f / fps;
+    const lift = talk ? Math.abs(Math.sin(t * 7)) * 13 : Math.sin(t * 2 + i) * 3;
+    const slot = tall ? (all.length === 1 ? 0.3 : [0.25, 0.64][i]) : b.side === 'right' ? 0.84 : all.length === 1 ? 0.25 : all.length === 2 ? [0.2, 0.8][i] : [0.17, 0.66, 0.85][i];
+    return <Img key={c} src={staticFile(`${c}.png`)} style={{position: 'absolute', height: H * SCALE[c], left: width * slot, bottom: -30 + lift - (1 - inn) * 900, translate: '-50% 0', transformOrigin: '50% 100%', rotate: `${talk ? Math.sin(t * 5) * 1.6 : 0}deg`, scale: b.side === 'right' ? '-1 1' : '1 1', filter: 'drop-shadow(0 12px 14px rgba(0,0,0,.35))'}} />;
+  })}</>;
+};
+const Caption: React.FC<{b: Beat}> = ({b}) => {
+  const f = useCurrentFrame(); const {fps, width, height} = useVideoConfig(); const tall = height > width;
+  if (!b.cap) return null;
+  // ﷺ is one character but a whole spoken phrase
+  const spoken = (p: string) => p.length + (p.includes('ﷺ') ? 16 : 0);
+  const parts = b.cap.split('|'), sum = parts.reduce((n, p) => n + spoken(p), 0), d = frames(b) - 0.45 * fps;
+  let at = 0, cur = 0, start = 0;
+  parts.forEach((p, i) => { if (f >= at) { cur = i; start = at; } at += (spoken(p) / sum) * d; });
+  const pop = spring({frame: f - start, fps, config: {damping: 15, stiffness: 170}});
+  return <div dir="rtl" style={{position: 'absolute', left: tall ? 70 : 200, right: tall ? 70 : 200, ...(tall ? {top: 250} : {bottom: 54}), textAlign: 'center'}}>
+    <span style={{display: 'inline-block', fontFamily: ui, fontWeight: 800, fontSize: tall ? 82 : 62, lineHeight: 1.35, color: b.who ? 'white' : GOLD, background: 'rgba(16,35,63,.82)', borderRadius: 34, padding: tall ? '20px 42px 24px' : '8px 40px 12px', scale: 0.9 + 0.1 * pop, opacity: interpolate(pop, [0, 0.4], [0, 1], clamp)}}>{parts[cur]}</span>
+  </div>;
+};
+const Source: React.FC<{b: Beat}> = ({b}) => {
+  const {width, height} = useVideoConfig(); const tall = height > width;
+  return b.src ? <div dir="rtl" style={{position: 'absolute', ...(tall ? {top: 176, left: 0, right: 0, textAlign: 'center'} : {top: 44, left: 56}), fontFamily: ui, fontWeight: 600, fontSize: tall ? 38 : 34}}><span style={{background: GOLD, color: NIGHT, borderRadius: 20, padding: '4px 22px 7px'}}>{b.src}</span></div> : null;
+};
+const Neon: React.FC<{text: string; sub?: string; size: number}> = ({text, sub, size}) => {
+  const f = useCurrentFrame(); const on = [3, 4, 8].includes(f) || f > 10 ? 1 : 0.12;
+  return <AbsoluteFill dir="rtl" style={{justifyContent: 'center', alignItems: 'center', background: 'rgba(8,16,36,.5)'}}>
+    <div style={{fontFamily: ui, fontWeight: 800, fontSize: size, lineHeight: 1.25, color: '#FFF6D8', opacity: on, textShadow: `0 0 12px ${GOLD}, 0 0 38px #FF9D2E, 0 0 90px #FF7A00`}}>{text}</div>
+    {sub ? <div style={{fontFamily: ui, fontWeight: 600, fontSize: size * 0.28, color: 'white', opacity: interpolate(f, [14, 24], [0, 1], clamp)}}>{sub}</div> : null}
+  </AbsoluteFill>;
+};
+const BeatView: React.FC<{b: Beat; prev?: Beat; k: number}> = ({b, prev, k}) => {
+  const f = useCurrentFrame(); const {width, height} = useVideoConfig(); const cut = prev && prev.bg !== b.bg;
+  return <AbsoluteFill style={{clipPath: cut ? `inset(0 0 0 ${interpolate(f, [0, 10], [100, 0], {...clamp, easing: Easing.bezier(0.3, 0, 0.2, 1)})}%)` : undefined}}>
+    <Bg b={b} k={k} />
+    {b.rain ? <Rain /> : null}
+    <Chars b={b} prev={prev} />
+    {b.title ? <Neon text={b.title} sub={b.sub} size={230} /> : null}
+    {b.ayah ? <AbsoluteFill dir="rtl" style={{justifyContent: 'center', padding: 80, background: 'rgba(4,20,40,.45)'}}><div style={{fontFamily: 'Amiri', fontWeight: 700, fontSize: width > height ? 96 : 104, lineHeight: 1.9, textAlign: 'center', color: '#FFF6D8', opacity: interpolate(f, [4, 20], [0, 1], clamp)}}>{b.ayah}</div></AbsoluteFill> : null}
+    <Caption b={b} /><Source b={b} />
+  </AbsoluteFill>;
+};
+const Episode: React.FC<{id: Id}> = ({id}) => {
+  const {width, height} = useVideoConfig(); const beats = beatsOf(id); let at = 0;
+  return <AbsoluteFill style={{background: NIGHT}}>
+    {beats.map((b, i) => {
+      const from = at; at += frames(b); const last = i === beats.length - 1;
+      return <React.Fragment key={i}>
+        {/* 10 extra frames keep this picture under the next beat's wipe */}
+        <Sequence from={from} durationInFrames={frames(b) + (last ? 0 : 10)}><BeatView b={b} prev={beats[i - 1]} k={i} /></Sequence>
+        <Sequence from={from} durationInFrames={frames(b)} layout="none">
+          {b.vo ? <Audio src={staticFile(`${b.vo}.wav`)} /> : null}
+          {b.sfx ? <Audio src={staticFile(`${b.sfx}.wav`)} volume={(f) => interpolate(f, [0, 8, frames(b) - 12, frames(b)], [0, 1, 1, 0], clamp)} /> : null}
+        </Sequence>
+      </React.Fragment>;
+    })}
+    <div dir="rtl" style={{position: 'absolute', top: height > width ? 96 : 36, right: 56, fontFamily: ui, fontWeight: 800, fontSize: 40, color: 'white', textShadow: '0 2px 8px rgba(0,0,0,.6)'}}>بيت النور</div>
+  </AbsoluteFill>;
+};
+const Head: React.FC<{c: string; h: number; style?: React.CSSProperties}> = ({c, h, style}) => <Img src={staticFile(`${c}.png`)} style={{height: h, position: 'absolute', filter: 'drop-shadow(0 10px 16px rgba(0,0,0,.4))', ...style}} />;
+const Avatar: React.FC = () => <AbsoluteFill style={{background: `radial-gradient(circle at 50% 42%, ${GOLD} 0%, #FF9D2E 48%, #C8501B 100%)`}}><Head c="salim" h={1500} style={{left: 118, top: 70}} /></AbsoluteFill>;
+const Banner: React.FC = () => <AbsoluteFill style={{background: NIGHT}}>
+  <Img src={staticFile('town.png')} style={{width: '100%', height: '100%', objectFit: 'cover'}} /><AbsoluteFill style={{background: 'rgba(8,16,36,.35)'}} />
+  {/* text and faces stay inside YouTube's 1546x423 safe area */}
+  <div dir="rtl" style={{position: 'absolute', right: 560, top: 505, width: 800, textAlign: 'center', fontFamily: ui, color: '#FFF6D8'}}><div style={{fontWeight: 800, fontSize: 205, lineHeight: 1.15, textShadow: `0 0 14px ${GOLD}, 0 0 50px #FF9D2E`}}>بيت النور</div><div style={{fontWeight: 600, fontSize: 56}}>قصص الأنبياء وآداب الإسلام للعائلة</div></div>
+  <Head c="ahmad" h={1150} style={{left: 530, top: 530}} /><Head c="maryam" h={1090} style={{left: 880, top: 560}} /><Head c="salim" h={950} style={{left: 690, top: 640}} />
+</AbsoluteFill>;
+const Thumb: React.FC = () => <AbsoluteFill><Img src={staticFile('storm.png')} style={{width: '100%', height: '100%', objectFit: 'cover', scale: 1.25, translate: '90px 60px'}} />
+  <Head c="salim" h={1000} style={{left: 10, top: 130}} />
+  <div dir="rtl" style={{position: 'absolute', right: 40, top: 20, fontFamily: ui, fontWeight: 800, fontSize: 150, lineHeight: 1.2, color: GOLD, WebkitTextStroke: `22px ${NIGHT}`, paintOrder: 'stroke fill'}}>صبر 950 سنة!</div></AbsoluteFill>;
+
+registerRoot(() => <>
+  {(Object.keys(episodes) as Id[]).map((id) => <Composition key={id} id={id.replace('_', '-')} component={Episode} defaultProps={{id}} fps={FPS} durationInFrames={total(id)} width={id === 'ep1' ? 1920 : 1080} height={id === 'ep1' ? 1080 : 1920} />)}
+  <Still id="avatar" component={Avatar} width={800} height={800} /><Still id="banner" component={Banner} width={2560} height={1440} /><Still id="thumb" component={Thumb} width={1280} height={720} />
+</>);
