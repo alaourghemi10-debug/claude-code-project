@@ -22,7 +22,7 @@
   {"vo": "f3", "who": "maryam", "bg": "food.png", "cap": "وعلّمنا النبي ﷺ ثلاثة آداب|١ سمِّ الله|٢ كُل بيمينك|٣ كُل مما يليك", "chars": ["salim", "maryam"], "src": "متفق عليه"},
   {"vo": "f4", "who": "salim", "bg": "food.png", "cap": "بسم الله!|وأنت، هل تتذكرها دائمًا؟", "chars": ["salim"]}]},
  "s2_jumuah": {"title": "ساعة عجيبة يوم الجمعة", "beats": [
-  {"vo": "k2", "hook": true, "bg": "mosque.png", "sfx": "whoosh", "cap": "لا تضيّع هذه الساعة اليوم!", "who": "salim", "chars": ["salim"]},
+  {"vo": "k2", "hook": true, "bg": "mosque.png", "sfx": "whoosh", "cap": "لا تضيّع|هذه الساعة اليوم!", "who": "salim", "chars": ["salim"]},
   {"vo": "m1", "who": "salim", "bg": "mosque.png", "cap": "هل تعلم أن في يوم الجمعة|ساعة عجيبة؟", "chars": ["salim"]},
   {"vo": "m2", "who": "ahmad", "bg": "mosque.png", "cap": "نعم! ساعة لا يوافقها مسلم|يسأل الله خيرًا|إلا أعطاه إياه", "chars": ["salim", "ahmad"], "src": "متفق عليه"},
   {"vo": "m3", "who": "maryam", "bg": "mosque.png", "cap": "ويرى كثير من العلماء|أنها آخر ساعة بعد العصر", "chars": ["salim", "maryam"], "src": "رواه أبو داود والنسائي"},

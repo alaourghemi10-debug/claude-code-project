@@ -17,13 +17,15 @@ const GOLD = '#FFD45E', NIGHT = '#10233F';
 const ui = '"Baloo Bhaijaan 2"';
 const SCALE: Record<string, number> = {salim: 0.8, ahmad: 1, maryam: 0.95};
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
+// Ring of shadows: a round text outline without the spikes of -webkit-text-stroke.
+const outline = (w: number, c: string) => Array.from({length: 24}, (_, i) => `${(Math.cos(i * Math.PI / 12) * w).toFixed(1)}px ${(Math.sin(i * Math.PI / 12) * w).toFixed(1)}px 0 ${c}`).join(',');
 const beatsOf = (id: Id) => episodes[id].beats as Beat[];
 const frames = (b: Beat) => Math.round(((b.vo ? (timings as Record<string, number>)[b.vo] : b.dur!) + (b.vo ? 0.45 : 0)) * FPS);
 const total = (id: Id) => beatsOf(id).reduce((n, b) => n + frames(b), 0);
 
 const Bg: React.FC<{b: Beat; k: number}> = ({b, k}) => {
   const f = useCurrentFrame(); const {durationInFrames: d} = useVideoConfig();
-  const s = {width: '100%', height: '100%', objectFit: 'cover'} as const;
+  const s = {width: '100%', height: '100%', objectFit: 'cover', filter: 'contrast(1.07) saturate(1.14)'} as const;
   if (b.bg.endsWith('.mp4')) return <OffthreadVideo muted src={staticFile(b.bg)} style={s} />;
   const a = k % 2 ? [1.32, 1.2] : [1.02, 1.12];
   const zoom = b.hook ? interpolate(f, [0, 9, d], [1.9, 1.25, 1.36], {...clamp, easing: Easing.out(Easing.cubic)}) : interpolate(f, [0, d], a);
@@ -35,6 +37,15 @@ const Rain: React.FC = () => {
     const y = (random(`y${i}`) * 1.3 + f * (0.05 + 0.03 * random(`v${i}`))) % 1.3 - 0.15;
     return <div key={i} style={{position: 'absolute', left: random(`x${i}`) * width * 1.1 - y * 90, top: y * height, width: 2.5, height: 60 + 50 * random(`h${i}`), background: 'rgba(205,228,255,.42)', rotate: '8deg'}} />;
   })}<AbsoluteFill style={{background: 'white', opacity: [40, 42, 120, 123].includes(f) ? 0.45 : 0}} /></AbsoluteFill>;
+};
+// Floating particles: bubbles under water, warm dust motes everywhere else.
+const Particles: React.FC<{b: Beat}> = ({b}) => {
+  const f = useCurrentFrame(); const {width, height} = useVideoConfig(); const sea = b.bg === 'whale.png';
+  return <AbsoluteFill>{Array.from({length: 46}, (_, i) => {
+    const r = (s: string) => random(`${s}${i}`), size = (sea ? 8 : 4) + 9 * r('s');
+    const y = ((r('y') - f * (0.0006 + 0.0016 * r('v')) * (sea ? 2.5 : 1)) % 1 + 1) % 1;
+    return <div key={i} style={{position: 'absolute', left: r('x') * width + Math.sin(f / 30 + i) * 28, top: y * height, width: size, height: size, borderRadius: '50%', opacity: 0.25 + 0.4 * Math.abs(Math.sin(f / 22 + i)), ...(sea ? {border: '2px solid rgba(200,240,255,.9)'} : {background: '#FFE9B0', filter: `blur(${1 + 2 * r('b')}px)`})}} />;
+  })}</AbsoluteFill>;
 };
 const Chars: React.FC<{b: Beat; prev?: Beat}> = ({b, prev}) => {
   const f = useCurrentFrame(); const {fps, width, height} = useVideoConfig(); const tall = height > width;
@@ -51,14 +62,18 @@ const Chars: React.FC<{b: Beat; prev?: Beat}> = ({b, prev}) => {
 const Caption: React.FC<{b: Beat}> = ({b}) => {
   const f = useCurrentFrame(); const {fps, width, height} = useVideoConfig(); const tall = height > width;
   if (!b.cap) return null;
+  // what-if explainer title: white line, yellow line, heavy outline over a soft dark band
+  if (b.hook) return <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(0,0,0,.62), transparent 46%)'}}><div dir="rtl" style={{position: 'absolute', top: tall ? 190 : 60, left: 40, right: 40, textAlign: 'center', fontFamily: ui, fontWeight: 800, fontSize: tall ? 120 : 124, lineHeight: 1.28, textWrap: 'balance', textShadow: outline(9, '#0A0A12')}}>
+    {b.cap.split('|').map((line, i) => <div key={i} style={{color: i ? GOLD : 'white', scale: spring({frame: f - i * 9, fps, config: {damping: 12, stiffness: 200}})}}>{line}</div>)}
+  </div></AbsoluteFill>;
   // ﷺ is one character but a whole spoken phrase
   const spoken = (p: string) => p.length + (p.includes('ﷺ') ? 16 : 0);
   const parts = b.cap.split('|'), sum = parts.reduce((n, p) => n + spoken(p), 0), d = frames(b) - 0.45 * fps;
   let at = 0, cur = 0, start = 0;
   parts.forEach((p, i) => { if (f >= at) { cur = i; start = at; } at += (spoken(p) / sum) * d; });
   const pop = spring({frame: f - start, fps, config: {damping: 15, stiffness: 170}});
-  return <div dir="rtl" style={{position: 'absolute', left: tall ? 70 : 200, right: tall ? 70 : 200, ...(tall ? {top: 250} : {bottom: b.hook ? 420 : 54}), textAlign: 'center'}}>
-    <span style={{display: 'inline-block', fontFamily: ui, fontWeight: 800, fontSize: (tall ? 82 : 62) * (b.hook ? 1.35 : 1), lineHeight: 1.35, color: b.hook ? NIGHT : b.who ? 'white' : GOLD, background: b.hook ? GOLD : 'rgba(16,35,63,.82)', borderRadius: 34, padding: tall ? '20px 42px 24px' : '8px 40px 12px', scale: 0.9 + 0.1 * pop, opacity: interpolate(pop, [0, 0.4], [0, 1], clamp)}}>{parts[cur]}</span>
+  return <div dir="rtl" style={{position: 'absolute', left: tall ? 70 : 200, right: tall ? 70 : 200, ...(tall ? {top: 250} : {bottom: 54}), textAlign: 'center'}}>
+    <span style={{display: 'inline-block', fontFamily: ui, fontWeight: 800, fontSize: (tall ? 82 : 62), lineHeight: 1.35, color: b.who ? 'white' : GOLD, background: 'rgba(16,35,63,.82)', borderRadius: 34, padding: tall ? '20px 42px 24px' : '8px 40px 12px', scale: 0.9 + 0.1 * pop, opacity: interpolate(pop, [0, 0.4], [0, 1], clamp)}}>{parts[cur]}</span>
   </div>;
 };
 const Source: React.FC<{b: Beat}> = ({b}) => {
@@ -76,7 +91,10 @@ const BeatView: React.FC<{b: Beat; prev?: Beat; k: number}> = ({b, prev, k}) => 
   const f = useCurrentFrame(); const {width, height} = useVideoConfig(); const cut = prev && prev.bg !== b.bg;
   return <AbsoluteFill style={{clipPath: cut ? `inset(0 0 0 ${interpolate(f, [0, 10], [100, 0], {...clamp, easing: Easing.bezier(0.3, 0, 0.2, 1)})}%)` : undefined}}>
     <Bg b={b} k={k} />
-    {b.rain ? <Rain /> : null}
+    {/* colour grade: gentle warm-cool split and a vignette, under the characters so their colours stay true */}
+    <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(40,90,170,.22), rgba(255,160,70,.20))', mixBlendMode: 'soft-light'}} />
+    <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 48%, transparent 55%, rgba(8,14,30,.42) 110%)'}} />
+    {b.rain ? <Rain /> : <Particles b={b} />}
     <Chars b={b} prev={prev} />
     {b.title ? <Neon text={b.title} sub={b.sub} size={230} /> : null}
     {b.ayah ? <AbsoluteFill dir="rtl" style={{justifyContent: 'center', padding: 80, background: 'rgba(4,20,40,.45)'}}><div style={{fontFamily: 'Amiri', fontWeight: 700, fontSize: width > height ? 96 : 104, lineHeight: 1.9, textAlign: 'center', color: '#FFF6D8', opacity: interpolate(f, [4, 20], [0, 1], clamp)}}>{b.ayah}</div></AbsoluteFill> : null}
@@ -106,11 +124,11 @@ const Banner: React.FC = () => <AbsoluteFill style={{background: NIGHT}}>
   <Img src={staticFile('town.png')} style={{width: '100%', height: '100%', objectFit: 'cover'}} /><AbsoluteFill style={{background: 'rgba(8,16,36,.35)'}} />
   {/* text and faces stay inside YouTube's 1546x423 safe area */}
   <div dir="rtl" style={{position: 'absolute', right: 560, top: 505, width: 800, textAlign: 'center', fontFamily: ui, color: '#FFF6D8'}}><div style={{fontWeight: 800, fontSize: 205, lineHeight: 1.15, textShadow: `0 0 14px ${GOLD}, 0 0 50px #FF9D2E`}}>بيت النور</div><div style={{fontWeight: 600, fontSize: 56}}>قصص الأنبياء وآداب الإسلام للعائلة</div></div>
-  <Head c="ahmad" h={1150} style={{left: 500, top: 520}} /><Head c="maryam_0" h={1090} style={{left: 900, top: 540}} /><Head c="salim" h={950} style={{left: 700, top: 745}} />
+  <Head c="ahmad" h={1150} style={{left: 500, top: 520}} /><Head c="maryam_0" h={1090} style={{left: 900, top: 540}} /><Head c="salim" h={720} style={{left: 745, top: 690}} />
 </AbsoluteFill>;
 const Thumb: React.FC = () => <AbsoluteFill><Img src={staticFile('storm.png')} style={{width: '100%', height: '100%', objectFit: 'cover', scale: 1.25, translate: '90px 60px'}} />
   <Head c="salim" h={1000} style={{left: 10, top: 130}} />
-  <div dir="rtl" style={{position: 'absolute', right: 40, top: 20, fontFamily: ui, fontWeight: 800, fontSize: 150, lineHeight: 1.2, color: GOLD, WebkitTextStroke: `22px ${NIGHT}`, paintOrder: 'stroke fill'}}>صبر 950 سنة!</div></AbsoluteFill>;
+  <div dir="rtl" style={{position: 'absolute', right: 40, top: 20, fontFamily: ui, fontWeight: 800, fontSize: 150, lineHeight: 1.2, color: GOLD, textShadow: outline(10, NIGHT)}}>صبر 950 سنة!</div></AbsoluteFill>;
 
 registerRoot(() => <>
   {(Object.keys(episodes) as Id[]).map((id) => <Composition key={id} id={id.replace('_', '-')} component={Episode} defaultProps={{id}} fps={FPS} durationInFrames={total(id)} width={id === 'ep1' ? 1920 : 1080} height={id === 'ep1' ? 1080 : 1920} />)}
