@@ -44,5 +44,17 @@
  "s6_rahma": {"title": "سقى كلبًا فغفر الله له", "beats": [
   {"vo": "k6", "hook": true, "bg": "dog.png", "sfx": "whoosh", "cap": "حذاء فيه ماء|كان سببًا في مغفرة الله!"},
   {"vo": "d1", "bg": "dog.png", "cap": "رجل اشتد عطشه في الطريق|فنزل بئرًا وشرب|ثم رأى كلبًا يلهث من العطش|فملأ خفه ماءً وسقاه|فشكر الله له، فغفر له!", "src": "متفق عليه"},
-  {"vo": "d2", "who": "maryam", "bg": "dog.png", "cap": "الرحمة بالحيوان لها أجر|فماذا ستفعل أنت اليوم؟", "chars": ["salim", "maryam"]}]}
+  {"vo": "d2", "who": "maryam", "bg": "dog.png", "cap": "الرحمة بالحيوان لها أجر|فماذا ستفعل أنت اليوم؟", "chars": ["salim", "maryam"]}]},
+ "s7_burkan": {"title": "السيارة التي صرخت فوق البركان", "beats": [
+  {"vo": "p1", "gap": 0.15, "hook": true, "bg": "p1.mp4", "sfx": "erupt", "cap": "سيارة تصرخ|فوق بركان!", "who": "car"},
+  {"vo": "p2", "gap": 0.15, "who": "salim", "mood": "x", "bg": "p2.mp4", "sfx": "erupt", "cap": "من كسر سيارتي؟!", "chars": ["salim"]},
+  {"vo": "p3", "gap": 0.15, "who": "maryam", "mood": "x", "bg": "p3.mp4", "sfx": "erupt", "cap": "أنا يا سليم...|دون قصد", "chars": ["maryam"], "side": "right"},
+  {"vo": "p4", "gap": 0.15, "who": "salim", "mood": "x", "bg": "p4.mp4", "sfx": "erupt", "cap": "أنا غاضبٌ جدًّا!", "chars": ["salim"], "big": true},
+  {"vo": "p5", "gap": 0.15, "who": "bird", "bg": "p5.mp4", "sfx": "erupt", "cap": "كلما صرخ سليم|ثار البركان!"},
+  {"vo": "p6", "gap": 0.15, "who": "ahmad", "bg": "p6.mp4", "sfx": "erupt", "cap": "قال رجلٌ للنبي ﷺ: أوصني|قال: «لا تغضب»", "chars": ["ahmad"], "src": "صحيح البخاري 6116"},
+  {"vo": "p7", "gap": 0.15, "who": "ahmad", "mood": "x", "bg": "p7.mp4", "sfx": "erupt", "cap": "فردّد مرارًا|قال: «لا تغضب»", "chars": ["salim", "ahmad"], "src": "صحيح البخاري 6116"},
+  {"vo": "p8", "gap": 0.15, "who": "salim", "bg": "p8.mp4", "sfx": "cool", "cap": "سامحتكِ يا أمي", "chars": ["salim"], "big": true},
+  {"vo": "p9", "gap": 0.15, "who": "maryam", "bg": "p9.mp4", "sfx": "meadow", "cap": "هيا نصلحها معًا!", "chars": ["salim", "maryam"]},
+  {"vo": "p10", "gap": 0.15, "who": "car", "bg": "p10.mp4", "sfx": "meadow", "cap": "عادت عجلتي!|شكرًا يا سليم!"},
+  {"vo": "p11", "gap": 0.15, "who": "bird", "bg": "p11.mp4", "sfx": "meadow", "cap": "أخيرًا...|سأنام بهدوء!"}]}
 }

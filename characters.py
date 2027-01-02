@@ -1,5 +1,5 @@
 """Builds the cast: dresses the mother in a khimar and long dress, and draws 4 mouth shapes per character.
-Usage: characters.py SOURCE_COUPLE.jpg PUBLIC_DIR   (salim.png and ahmad.png must already be cut out)"""
+Usage: characters.py SOURCE_COUPLE.jpg PUBLIC_DIR, or characters.py moods PUBLIC_DIR for only the angry and sorry faces   (salim.png and ahmad.png must already be cut out)"""
 import sys
 from math import cos, sin
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -91,9 +91,21 @@ def mouths(im, name, patch, L, R, sag, drops, skin_at, w, lips=None, tick=None, 
         if tick: p.line(spline(tick, False), w*.9)
         p.im.save(f'{pub}{name}_{lv}.png')
 
-couple = Image.open(src).convert('RGB').resize((2000, 1500), Image.LANCZOS)
-mum, box = cut(dress(couple).crop((1050, 0, 2000, 1500)))
-ox, oy = 1050+box[0], box[1]; s = lambda *pts: [(x-ox, y-oy) for x, y in pts]
-mouths(mum, 'maryam', s((1242, 400), (1300, 396), (1318, 388), (1345, 390), (1342, 412), (1310, 438), (1270, 440)), *s((1250, 410), (1328, 403), (1286, 424)), (7, 15, 24), (1290-ox, 310-oy), 6, lips=(216, 108, 108), tick=s((1321, 395), (1330, 401), (1335, 409)))
-mouths(Image.open(pub+'salim.png'), 'salim', [(217, 262), (221, 250), (238, 243), (262, 256), (312, 255), (312, 266), (296, 290), (276, 308), (244, 308), (226, 282)], (229, 251), (306, 262), (266, 272), (8, 18, 27), (190, 250), 5, tick=[(223, 259), (228, 251), (238, 248)], tooth=True)
-mouths(Image.open(pub+'ahmad.png'), 'ahmad', [(160, 214), (168, 200), (184, 197), (203, 209), (256, 211), (258, 226), (238, 250), (206, 250), (182, 232)], (173, 207), (252, 219), (212, 238), (8, 16, 24), (160, 180), 5, tick=[(166, 216), (172, 208), (182, 202)])
+if src != 'moods':
+    couple = Image.open(src).convert('RGB').resize((2000, 1500), Image.LANCZOS)
+    mum, box = cut(dress(couple).crop((1050, 0, 2000, 1500)))
+    ox, oy = 1050+box[0], box[1]; s = lambda *pts: [(x-ox, y-oy) for x, y in pts]
+    mouths(mum, 'maryam', s((1242, 400), (1300, 396), (1318, 388), (1345, 390), (1342, 412), (1310, 438), (1270, 440)), *s((1250, 410), (1328, 403), (1286, 424)), (7, 15, 24), (1290-ox, 310-oy), 6, lips=(216, 108, 108), tick=s((1321, 395), (1330, 401), (1335, 409)))
+    mouths(Image.open(pub+'salim.png'), 'salim', [(217, 262), (221, 250), (238, 243), (262, 256), (312, 255), (312, 266), (296, 290), (276, 308), (244, 308), (226, 282)], (229, 251), (306, 262), (266, 272), (8, 18, 27), (190, 250), 5, tick=[(223, 259), (228, 251), (238, 248)], tooth=True)
+    mouths(Image.open(pub+'ahmad.png'), 'ahmad', [(160, 214), (168, 200), (184, 197), (203, 209), (256, 211), (258, 226), (238, 250), (206, 250), (182, 232)], (173, 207), (252, 219), (212, 238), (8, 16, 24), (160, 180), 5, tick=[(166, 216), (172, 208), (182, 202)])
+
+# moods: the smiling picture with new brows and a turned-down mouth
+def mood(name, new, brows, strokes, skin_at, **k):
+    p = Pen(Image.open(f'{pub}{name}_0.png')); skin = p.im.getpixel(skin_at)[:3]
+    for b in brows: p.fill(b, skin)
+    for a in strokes: p.line(spline(a, False), 8)
+    mouths(p.im, new, skin_at=skin_at, **k)
+mood('salim', 'salimx', [[(188, 111), (226, 109), (226, 136), (188, 146)], [(280, 103), (304, 105), (312, 117), (313, 126), (280, 120)]], [[(184, 122), (204, 130), (228, 146)], [(276, 138), (292, 124), (312, 117)]], (250, 130),
+     patch=[(217, 262), (219, 244), (238, 241), (262, 250), (312, 252), (314, 268), (296, 290), (276, 308), (244, 308), (226, 282)], L=(229, 268), R=(304, 272), sag=(268, 246), drops=(10, 19, 28), w=5, tooth=True)
+mood('maryam', 'maryamx', [[(122, 158), (134, 140), (160, 140), (160, 152), (136, 156)], [(208, 140), (238, 140), (259, 160), (256, 168), (230, 156), (208, 154)]], [[(128, 158), (142, 150), (157, 142)], [(212, 141), (232, 149), (250, 160)]], (185, 150),
+     patch=[(134, 272), (200, 268), (218, 258), (245, 262), (242, 284), (210, 310), (170, 312)], L=(155, 284), R=(228, 282), sag=(190, 270), drops=(7, 13, 20), w=6, lips=(216, 108, 108))

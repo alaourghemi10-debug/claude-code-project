@@ -10,7 +10,7 @@ import mouths from './mouths.json';
 const wait = delayRender('fonts');
 Promise.all(['800 40px "Baloo Bhaijaan 2"', '600 40px "Baloo Bhaijaan 2"', '700 40px Amiri'].map((f) => document.fonts.load(f, 'بيت النور'))).then(() => continueRender(wait));
 
-type Beat = {vo?: string; hook?: boolean; who?: string; bg: string; cap?: string; chars?: string[]; src?: string; sfx?: string; rain?: boolean; title?: string; sub?: string; ayah?: string; dur?: number; side?: string; flip?: boolean};
+type Beat = {vo?: string; hook?: boolean; who?: string; bg: string; cap?: string; chars?: string[]; src?: string; sfx?: string; rain?: boolean; title?: string; sub?: string; ayah?: string; dur?: number; side?: string; flip?: boolean; mood?: string; big?: boolean; gap?: number};
 type Id = keyof typeof episodes;
 const FPS = 24;
 const GOLD = '#FFD45E', NIGHT = '#10233F';
@@ -20,7 +20,7 @@ const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 // Ring of shadows: a round text outline without the spikes of -webkit-text-stroke.
 const outline = (w: number, c: string) => Array.from({length: 24}, (_, i) => `${(Math.cos(i * Math.PI / 12) * w).toFixed(1)}px ${(Math.sin(i * Math.PI / 12) * w).toFixed(1)}px 0 ${c}`).join(',');
 const beatsOf = (id: Id) => episodes[id].beats as Beat[];
-const frames = (b: Beat) => Math.round(((b.vo ? (timings as Record<string, number>)[b.vo] : b.dur!) + (b.vo ? 0.45 : 0)) * FPS);
+const frames = (b: Beat) => Math.round(((b.vo ? (timings as Record<string, number>)[b.vo] : b.dur!) + (b.vo ? b.gap ?? 0.45 : 0)) * FPS);
 const total = (id: Id) => beatsOf(id).reduce((n, b) => n + frames(b), 0);
 
 const Bg: React.FC<{b: Beat; k: number}> = ({b, k}) => {
@@ -49,14 +49,15 @@ const Particles: React.FC<{b: Beat}> = ({b}) => {
 };
 const Chars: React.FC<{b: Beat; prev?: Beat}> = ({b, prev}) => {
   const f = useCurrentFrame(); const {fps, width, height} = useVideoConfig(); const tall = height > width;
-  const H = 800;
+  const H = 800, hot = /^p\d+\.mp4$/.test(b.bg); // clips named p* are the volcano film: bigger characters, lit by the scene behind them
   return <>{(b.chars ?? []).map((c, i, all) => {
     const inn = prev?.chars?.includes(c) ? 1 : spring({frame: f, fps, config: {damping: 14}});
     const talk = b.who === c; const t = f / fps;
     const lift = talk ? Math.abs(Math.sin(t * 7)) * 13 : Math.sin(t * 2 + i) * 3;
     const mouth = talk ? (mouths as Record<string, string>)[b.vo!][f] ?? '0' : '0';
-    const slot = b.hook ? 0.5 : tall ? (all.length === 1 ? 0.3 : [0.25, 0.64][i]) : b.side === 'left' ? 0.1 : all.length === 1 ? 0.25 : all.length === 2 ? [0.2, 0.8][i] : [0.17, 0.66, 0.85][i];
-    return <Img key={c} src={staticFile(`${c}_${mouth}.png`)} style={{position: 'absolute', height: H * SCALE[c] * (b.hook ? 1.9 : 1), left: width * slot, bottom: (b.hook ? -560 : -30) + lift - (1 - inn) * 900, translate: '-50% 0', transformOrigin: '50% 100%', rotate: `${talk ? Math.sin(t * 5) * 1.6 : 0}deg`, filter: 'drop-shadow(0 12px 14px rgba(0,0,0,.35))'}} />;
+    const size = b.hook ? 1.9 : b.big ? 1.75 : hot ? 1.3 : 1;
+    const slot = hot ? (b.big ? 0.42 : all.length === 2 ? [0.24, 0.72][i] : b.side === 'right' ? 0.7 : 0.3) : b.hook ? 0.5 : tall ? (all.length === 1 ? 0.3 : [0.25, 0.64][i]) : b.side === 'left' ? 0.1 : all.length === 1 ? 0.25 : all.length === 2 ? [0.2, 0.8][i] : [0.17, 0.66, 0.85][i];
+    return <Img key={c} src={staticFile(`${c}${c === 'ahmad' ? '' : b.mood ?? ''}_${mouth}.png`)} style={{position: 'absolute', height: H * SCALE[c] * size, left: width * slot, bottom: (b.hook ? -560 : b.big ? -430 : hot ? -120 : -30) + lift - (1 - inn) * 900, translate: '-50% 0', transformOrigin: '50% 100%', rotate: `${talk ? Math.sin(t * 5) * 1.6 : 0}deg`, filter: hot && +b.bg.slice(1, -4) < 8 ? 'brightness(.93) sepia(.16) drop-shadow(0 -4px 7px rgba(255,120,30,.9)) drop-shadow(0 12px 14px rgba(0,0,0,.35))' : 'drop-shadow(0 12px 14px rgba(0,0,0,.35))'}} />;
   })}</>;
 };
 const Caption: React.FC<{b: Beat}> = ({b}) => {
@@ -68,7 +69,7 @@ const Caption: React.FC<{b: Beat}> = ({b}) => {
   </div></AbsoluteFill>;
   // ﷺ is one character but a whole spoken phrase
   const spoken = (p: string) => p.length + (p.includes('ﷺ') ? 16 : 0);
-  const parts = b.cap.split('|'), sum = parts.reduce((n, p) => n + spoken(p), 0), d = frames(b) - 0.45 * fps;
+  const parts = b.cap.split('|'), sum = parts.reduce((n, p) => n + spoken(p), 0), d = frames(b) - (b.gap ?? 0.45) * fps;
   let at = 0, cur = 0, start = 0;
   parts.forEach((p, i) => { if (f >= at) { cur = i; start = at; } at += (spoken(p) / sum) * d; });
   const pop = spring({frame: f - start, fps, config: {damping: 15, stiffness: 170}});
@@ -111,7 +112,7 @@ const Episode: React.FC<{id: Id}> = ({id}) => {
         <Sequence from={from} durationInFrames={frames(b) + (last ? 0 : 10)}><BeatView b={b} prev={beats[i - 1]} k={i} /></Sequence>
         <Sequence from={from} durationInFrames={frames(b)} layout="none">
           {b.vo ? <Audio src={staticFile(`${b.vo}.wav`)} /> : null}
-          {b.sfx ? <Audio src={staticFile(`${b.sfx}.wav`)} volume={(f) => interpolate(f, [0, 8, frames(b) - 12, frames(b)], [0, 1, 1, 0], clamp)} /> : null}
+          {b.sfx ? <Audio src={staticFile(`${b.sfx}.wav`)} volume={(f) => interpolate(f, [0, 8, frames(b) - 12, frames(b)], [0, 1, 1, 0].map((v) => v * (b.src ? 0.35 : 1)), clamp)} /> : null}
         </Sequence>
       </React.Fragment>;
     })}
