@@ -56,7 +56,7 @@ const Chars: React.FC<{b: Beat; prev?: Beat}> = ({b, prev}) => {
     const lift = talk ? Math.abs(Math.sin(t * 7)) * 13 : Math.sin(t * 2 + i) * 3;
     const mouth = talk ? (mouths as Record<string, string>)[b.vo!][f] ?? '0' : '0';
     const size = b.hook ? 1.9 : b.big ? 1.75 : hot ? 1.3 : 1;
-    const slot = hot ? (b.big ? 0.42 : all.length === 2 ? [0.24, 0.72][i] : b.side === 'right' ? 0.7 : 0.3) : b.hook ? 0.5 : tall ? (all.length === 1 ? 0.3 : [0.25, 0.64][i]) : b.side === 'left' ? 0.1 : all.length === 1 ? 0.25 : all.length === 2 ? [0.2, 0.8][i] : [0.17, 0.66, 0.85][i];
+    const slot = hot ? (b.big ? 0.34 : all.length === 2 ? [0.24, 0.72][i] : b.side === 'right' ? 0.7 : 0.3) : b.hook ? 0.5 : tall ? (all.length === 1 ? 0.3 : [0.25, 0.64][i]) : b.side === 'left' ? 0.1 : all.length === 1 ? 0.25 : all.length === 2 ? [0.2, 0.8][i] : [0.17, 0.66, 0.85][i];
     return <Img key={c} src={staticFile(`${c}${c === 'ahmad' ? '' : b.mood ?? ''}_${mouth}.png`)} style={{position: 'absolute', height: H * SCALE[c] * size, left: width * slot, bottom: (b.hook ? -560 : b.big ? -430 : hot ? -120 : -30) + lift - (1 - inn) * 900, translate: '-50% 0', transformOrigin: '50% 100%', rotate: `${talk ? Math.sin(t * 5) * 1.6 : 0}deg`, filter: hot && +b.bg.slice(1, -4) < 8 ? 'brightness(.93) sepia(.16) drop-shadow(0 -4px 7px rgba(255,120,30,.9)) drop-shadow(0 12px 14px rgba(0,0,0,.35))' : 'drop-shadow(0 12px 14px rgba(0,0,0,.35))'}} />;
   })}</>;
 };
@@ -98,7 +98,7 @@ const BeatView: React.FC<{b: Beat; prev?: Beat; k: number}> = ({b, prev, k}) => 
     {b.rain ? <Rain /> : <Particles b={b} />}
     <Chars b={b} prev={prev} />
     {b.title ? <Neon text={b.title} sub={b.sub} size={230} /> : null}
-    {b.ayah ? <AbsoluteFill dir="rtl" style={{justifyContent: 'center', padding: 80, background: 'rgba(4,20,40,.45)'}}><div style={{fontFamily: 'Amiri', fontWeight: 700, fontSize: width > height ? 96 : 104, lineHeight: 1.9, textAlign: 'center', color: '#FFF6D8', opacity: interpolate(f, [4, 20], [0, 1], clamp)}}>{b.ayah}</div></AbsoluteFill> : null}
+    {b.ayah ? <AbsoluteFill dir="rtl" style={{justifyContent: b.chars ? 'flex-start' : 'center', padding: b.chars ? '380px 80px 0' : 80, background: 'rgba(4,20,40,.45)'}}><div style={{fontFamily: 'Amiri', fontWeight: 700, fontSize: width > height ? 96 : 104, lineHeight: 1.9, textAlign: 'center', color: '#FFF6D8', opacity: interpolate(f, [4, 20], [0, 1], clamp)}}>{b.ayah}</div></AbsoluteFill> : null}
     <Caption b={b} /><Source b={b} />
   </AbsoluteFill>;
 };
