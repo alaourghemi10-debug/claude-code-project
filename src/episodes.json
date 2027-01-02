@@ -14,56 +14,66 @@
   {"vo": "c1", "who": "salim", "bg": "robot.mp4", "sfx": "robot", "cap": "بسم الله، محاولة رابعة...|إنه يمشي! نجحنا!", "chars": ["salim"], "side": "left"},
   {"vo": "c2", "who": "ahmad", "bg": "room.png", "cap": "الصبر يا سليم|أن تحاول من جديد وتستعين بالله", "chars": ["salim", "maryam", "ahmad"], "flip": true},
   {"vo": "c3", "who": "salim", "bg": "room.png", "cap": "وأنتم، ما الشيء الذي لن تستسلموا فيه؟", "chars": ["salim"], "flip": true},
-  {"title": "بيت النور", "sub": "حلقة جديدة كل جمعة", "bg": "judi.png", "dur": 3}]},
+  {"title": "بيت النور", "sub": "حلقة جديدة كل جمعة", "bg": "judi.png", "dur": 3}
+ ]},
  "s1_bismillah": {"title": "لماذا نقول بسم الله؟", "beats": [
   {"vo": "k1", "hook": true, "bg": "food.png", "sfx": "whoosh", "cap": "توقف!|لا تأكل قبل أن تعرف هذا!", "who": "salim", "chars": ["salim"]},
   {"vo": "f1", "who": "salim", "bg": "food.png", "cap": "أبي! لماذا نقول بسم الله قبل الأكل؟", "chars": ["salim"]},
   {"vo": "f2", "who": "ahmad", "bg": "food.png", "cap": "لأن الطعام نعمة من الله|فنبدأ باسمه", "chars": ["salim", "ahmad"]},
   {"vo": "f3", "who": "maryam", "bg": "food.png", "cap": "وعلّمنا النبي ﷺ ثلاثة آداب|١ سمِّ الله|٢ كُل بيمينك|٣ كُل مما يليك", "chars": ["salim", "maryam"], "src": "متفق عليه"},
-  {"vo": "f4", "who": "salim", "bg": "food.png", "cap": "بسم الله!|وأنت، هل تتذكرها دائمًا؟", "chars": ["salim"]}]},
+  {"vo": "f4", "who": "salim", "bg": "food.png", "cap": "بسم الله!|وأنت، هل تتذكرها دائمًا؟", "chars": ["salim"]}
+ ]},
  "s2_jumuah": {"title": "ساعة عجيبة يوم الجمعة", "beats": [
   {"vo": "k2", "hook": true, "bg": "mosque.png", "sfx": "whoosh", "cap": "لا تضيّع|هذه الساعة اليوم!", "who": "salim", "chars": ["salim"]},
   {"vo": "m1", "who": "salim", "bg": "mosque.png", "cap": "هل تعلم أن في يوم الجمعة|ساعة عجيبة؟", "chars": ["salim"]},
   {"vo": "m2", "who": "ahmad", "bg": "mosque.png", "cap": "نعم! ساعة لا يوافقها مسلم|يسأل الله خيرًا|إلا أعطاه إياه", "chars": ["salim", "ahmad"], "src": "متفق عليه"},
   {"vo": "m3", "who": "maryam", "bg": "mosque.png", "cap": "ويرى كثير من العلماء|أنها آخر ساعة بعد العصر", "chars": ["salim", "maryam"], "src": "رواه أبو داود والنسائي"},
-  {"vo": "m4", "who": "salim", "bg": "mosque.png", "cap": "سأدعو اليوم!|وأنت، بماذا ستدعو؟", "chars": ["salim"]}]},
+  {"vo": "m4", "who": "salim", "bg": "mosque.png", "cap": "سأدعو اليوم!|وأنت، بماذا ستدعو؟", "chars": ["salim"]}
+ ]},
  "s3_hudhud": {"title": "الهدهد وخبر المملكة", "beats": [
   {"vo": "k3", "hook": true, "bg": "hoopoe.png", "sfx": "whoosh", "cap": "هل يمكن لطائر|أن يغيّر مملكة؟"},
   {"vo": "h1", "who": "salim", "bg": "hoopoe.png", "cap": "طائر صغير|جاء بخبر مملكة كاملة!", "chars": ["salim"]},
   {"vo": "h2", "bg": "hoopoe.png", "cap": "إنه هدهد سليمان عليه السلام|غاب ثم عاد من سبأ بخبر يقين|قوم يسجدون للشمس من دون الله!|لم يسكت الهدهد|فكان سببًا في هداية ملكتهم", "chars": ["salim"], "src": "سورة النمل: 20-44"},
-  {"vo": "h3", "who": "salim", "bg": "hoopoe.png", "cap": "حتى الصغير يصنع فرقًا كبيرًا!", "chars": ["salim"]}]},
+  {"vo": "h3", "who": "salim", "bg": "hoopoe.png", "cap": "حتى الصغير يصنع فرقًا كبيرًا!", "chars": ["salim"]}
+ ]},
  "s4_namla": {"title": "النملة الشجاعة", "beats": [
   {"vo": "k4", "hook": true, "bg": "ants.png", "sfx": "whoosh", "cap": "جيش كامل يقترب!|ونملة واحدة تتكلم!"},
   {"vo": "n1", "bg": "ants.png", "cap": "نملة واحدة|حذّرت قومها بكلمة!|حين اقترب جيش سليمان عليه السلام|نادتهم أن يدخلوا مساكنهم|فتبسم سليمان من قولها وشكر الله", "src": "سورة النمل: 18-19"},
-  {"vo": "n2", "who": "salim", "bg": "ants.png", "cap": "فكّرت في قومها كلهم!|وأنت، من ستساعد اليوم؟", "chars": ["salim"]}]},
+  {"vo": "n2", "who": "salim", "bg": "ants.png", "cap": "فكّرت في قومها كلهم!|وأنت، من ستساعد اليوم؟", "chars": ["salim"]}
+ ]},
  "s5_yunus": {"title": "دعاء من بطن الحوت", "beats": [
   {"vo": "k5", "hook": true, "bg": "whale.png", "sfx": "whoosh", "cap": "ظلمة، وبحر، وحوت!|من يسمعه هناك؟"},
   {"vo": "w1", "bg": "whale.png", "cap": "في ظلمة البحر، وفي بطن الحوت|لم ييأس يونس عليه السلام|سبّح الله ودعاه|فاستجاب الله له ونجّاه من الغم", "src": "سورة الأنبياء: 87-88"},
   {"ayah": "﴿ لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ ﴾", "bg": "whale.png", "dur": 4.5, "src": "سورة الأنبياء: 87"},
-  {"vo": "w2", "who": "salim", "bg": "whale.png", "cap": "مهما كانت مشكلتك كبيرة|ادعُ الله!", "chars": ["salim"]}]},
+  {"vo": "w2", "who": "salim", "bg": "whale.png", "cap": "مهما كانت مشكلتك كبيرة|ادعُ الله!", "chars": ["salim"]}
+ ]},
  "s6_rahma": {"title": "سقى كلبًا فغفر الله له", "beats": [
   {"vo": "k6", "hook": true, "bg": "dog.png", "sfx": "whoosh", "cap": "حذاء فيه ماء|كان سببًا في مغفرة الله!"},
   {"vo": "d1", "bg": "dog.png", "cap": "رجل اشتد عطشه في الطريق|فنزل بئرًا وشرب|ثم رأى كلبًا يلهث من العطش|فملأ خفه ماءً وسقاه|فشكر الله له، فغفر له!", "src": "متفق عليه"},
-  {"vo": "d2", "who": "maryam", "bg": "dog.png", "cap": "الرحمة بالحيوان لها أجر|فماذا ستفعل أنت اليوم؟", "chars": ["salim", "maryam"]}]},
- "s7_burkan": {"title": "السيارة التي صرخت فوق البركان", "beats": [
-  {"vo": "p21", "gap": 0.02, "hook": true, "bg": "p21.mp4", "sfx": "erupt", "cap": "سافروا إلى اليابان|وفجأة... البركان!"},
-  {"vo": "p20", "gap": 0.2, "who": "ahmad", "bg": "p20.mp4", "sfx": "meadow", "cap": "اللهم صلِّ وسلم وبارك|على سيدنا وحبيبنا|ونبينا محمد"},
-  {"vo": "p17", "gap": 0.15, "who": "salim", "bg": "p17.mp4", "sfx": "traffic", "cap": "وصلنا إلى اليابان!|ما أجمل هذا الجبل!", "chars": ["salim"]},
-  {"vo": "p18", "gap": 0.15, "who": "ahmad", "bg": "p18.mp4", "sfx": "traffic", "cap": "سبحان الله!", "chars": ["salim", "ahmad"]},
-  {"vo": "p19", "gap": 0.35, "who": "maryam", "bg": "p19.mp4", "sfx": "break", "cap": "آه!|انكسرت السيارة!"},
-  {"vo": "p1", "gap": 0.15, "bg": "p1.mp4", "sfx": "erupt", "cap": "سيارة تصرخ|فوق بركان!", "who": "car"},
-  {"vo": "p2", "gap": 0.15, "who": "salim", "mood": "x", "bg": "p2.mp4", "sfx": "erupt", "cap": "من كسر سيارتي؟!", "chars": ["salim"]},
-  {"vo": "p3", "gap": 0.15, "who": "maryam", "mood": "x", "bg": "p3.mp4", "sfx": "erupt", "cap": "أنا يا سليم...|دون قصد", "chars": ["maryam"], "side": "right"},
-  {"vo": "p4", "gap": 0.15, "who": "salim", "mood": "x", "bg": "p4.mp4", "sfx": "erupt", "cap": "أنا غاضبٌ جدًّا!", "chars": ["salim"], "big": true},
-  {"vo": "p15", "gap": 0.15, "who": "fury", "bg": "p15.mp4", "sfx": "erupt", "cap": "أنا الغضب!|اصرخ أكثر، أكبر أكثر!"},
-  {"vo": "p5", "gap": 0.15, "who": "bird", "bg": "p5.mp4", "sfx": "erupt", "cap": "كلما صرخ سليم|ثار البركان!"},
-  {"vo": "p6", "gap": 0.15, "who": "ahmad", "bg": "p6.mp4", "sfx": "erupt", "cap": "قال رجلٌ للنبي ﷺ: أوصني|قال: «لا تغضب»", "chars": ["ahmad"], "src": "صحيح البخاري 6116"},
-  {"vo": "p7", "gap": 0.15, "who": "ahmad", "mood": "x", "bg": "p7.mp4", "sfx": "erupt", "cap": "فردّد مرارًا|قال: «لا تغضب»", "chars": ["salim", "ahmad"], "src": "صحيح البخاري 6116"},
-  {"vo": "p13", "gap": 0.15, "who": "salim", "mood": "x", "bg": "p8.mp4", "sfx": "cool", "cap": "أعوذ بالله من الشيطان الرجيم", "chars": ["salim"], "src": "صحيح البخاري 6115"},
-  {"vo": "p16", "gap": 0.15, "who": "fury", "bg": "p16.mp4", "sfx": "cool", "cap": "لا! لا!|إني أصغر!"},
-  {"vo": "p8", "gap": 0.15, "who": "salim", "bg": "p14.mp4", "sfx": "meadow", "cap": "سامحتكِ يا أمي", "chars": ["salim"], "big": true},
-  {"vo": "p12", "gap": 0.9, "who": "maryam", "bg": "p12.mp4", "sfx": "meadow", "ayah": "﴿ وَالْكَاظِمِينَ الْغَيْظَ وَالْعَافِينَ عَنِ النَّاسِ وَاللَّهُ يُحِبُّ الْمُحْسِنِينَ ﴾", "chars": ["maryam"], "side": "right", "src": "سورة آل عمران: 134"},
-  {"vo": "p9", "gap": 0.15, "who": "maryam", "bg": "p9.mp4", "sfx": "meadow", "cap": "هيا نصلحها معًا!", "chars": ["salim", "maryam"]},
-  {"vo": "p10", "gap": 0.15, "who": "car", "bg": "p10.mp4", "sfx": "meadow", "cap": "عادت عجلتي!|شكرًا يا سليم!"},
-  {"vo": "p11", "gap": 0.15, "who": "bird", "bg": "p11.mp4", "sfx": "meadow", "cap": "أخيرًا...|سأنام بهدوء!"}]}
+  {"vo": "d2", "who": "maryam", "bg": "dog.png", "cap": "الرحمة بالحيوان لها أجر|فماذا ستفعل أنت اليوم؟", "chars": ["salim", "maryam"]}
+ ]},
+ "s7_burkan": {"title": "سليم وبيت النور: البركان الذي أسكت الصراخ", "beats": [
+  {"vo": "p21", "gap": 0.02, "who": "ahmad", "bg": "q1.mp4", "tease": "صرخ على أمه…|فماذا حدث؟", "sfx": "traffic", "cap": "نبدأ قصتنا|بأحسن الكلام"},
+  {"vo": "p20", "gap": 0.2, "who": "ahmad", "bg": "q2.mp4", "sfx": "traffic", "cap": "اللهم صلِّ وسلم وبارك|على سيدنا وحبيبنا|ونبينا محمد"},
+  {"vo": "p17", "gap": 0.15, "who": "salim", "bg": "q3.mp4", "sfx": "traffic", "cap": "وصلنا إلى اليابان!|ما أجمل هذا الجبل!"},
+  {"vo": "q4", "gap": 0.25, "who": "maryam", "bg": "q4.mp4", "sfx": "traffic", "cap": "هذا الطريق أقصر|يا أحمد!"},
+  {"gap": 0.15, "bg": "q5.mp4", "sfx": "break", "dur": 1.9},
+  {"vo": "q6", "gap": 0.15, "who": "ahmad", "bg": "q6.mp4", "sfx": "meadow", "cap": "حجرٌ ثقب العجلة!"},
+  {"vo": "q7", "gap": 0.15, "who": "salim", "bg": "q7.mp4", "sfx": "meadow", "cap": "أنتِ السبب يا أمي!|أنتِ اخترتِ هذا الطريق!"},
+  {"vo": "q8", "gap": 0.15, "who": "maryam", "bg": "q8.mp4", "sfx": "meadow", "cap": "لم أقصد يا سليم..."},
+  {"vo": "q9", "gap": 0.15, "who": "fury", "bg": "q9.mp4", "sfx": "meadow", "cap": "أنا الغضب!|اصرخ أكثر لأكبر!"},
+  {"vo": "p4", "gap": 0.15, "who": "salim", "bg": "q10.mp4", "sfx": "meadow", "cap": "أنا غاضبٌ جدًّا!"},
+  {"gap": 0.15, "bg": "q11.mp4", "sfx": "erupt", "dur": 1.6},
+  {"vo": "q12", "gap": 0.15, "who": "salim", "bg": "q12.mp4", "sfx": "meadow", "cap": "البركان يثور!|أنا خائف!"},
+  {"vo": "q13", "gap": 0.15, "who": "ahmad", "bg": "q13.mp4", "sfx": "meadow", "cap": "لا تخف، البركان بعيد|ولم يثُر بسببك|لكنّ صراخك آذى أمك"},
+  {"vo": "p6", "gap": 0.15, "who": "ahmad", "bg": "q14.mp4", "sfx": "meadow", "cap": "قال رجلٌ للنبي ﷺ: أوصني|قال: «لا تغضب»", "src": "صحيح البخاري 6116"},
+  {"vo": "q15", "gap": 0.15, "who": "maryam", "bg": "q15.mp4", "sfx": "meadow", "cap": "وعلّمنا النبي ﷺ كلمةً|تُذهب الغضب|أعوذ بالله|من الشيطان الرجيم", "src": "صحيح البخاري 6115"},
+  {"vo": "p13", "gap": 0.15, "who": "salim", "bg": "q16.mp4", "sfx": "cool", "cap": "أعوذ بالله|من الشيطان الرجيم", "src": "صحيح البخاري 6115"},
+  {"vo": "q17", "gap": 0.15, "who": "fury", "bg": "q17.mp4", "sfx": "cool", "cap": "لا! لا!|أنا أذوب!"},
+  {"vo": "q18", "gap": 0.15, "who": "salim", "bg": "q18.mp4", "sfx": "meadow", "cap": "سامحيني يا أمي|أخطأتُ حين صرختُ عليكِ"},
+  {"vo": "q19", "gap": 0.15, "who": "maryam", "bg": "q19.mp4", "sfx": "meadow", "cap": "سامحتك يا حبيبي"},
+  {"vo": "q20", "gap": 0.5, "who": "ahmad", "bg": "q20.mp4", "sfx": "meadow", "cap": "أمك كظمت غيظها يا سليم|وعفت عنك", "ayah": "﴿ وَالْكَاظِمِينَ الْغَيْظَ وَالْعَافِينَ عَنِ النَّاسِ وَاللَّهُ يُحِبُّ الْمُحْسِنِينَ ﴾", "src": "سورة آل عمران: 134"},
+  {"vo": "q21", "gap": 0.15, "who": "salim", "bg": "q21.mp4", "sfx": "fixed", "cap": "العجلة جاهزة!|هيا بنا!"},
+  {"vo": "q22", "gap": 0.75, "who": "salim", "bg": "q22.mp4", "sfx": "traffic", "cap": "وأنت...|ماذا تقول حين تغضب؟"}
+ ]}
 }

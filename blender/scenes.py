@@ -45,6 +45,7 @@ def obj(me, m=None, loc=(0,0,0), rot=(0,0,0), s=(1,1,1), par=None):
 def prim(kind, smooth=True, **k):
     bm = bmesh.new(); getattr(bmesh.ops, 'create_'+kind)(bm, **k); me = bpy.data.meshes.new(kind); bm.to_mesh(me); bm.free()
     if smooth: me.polygons.foreach_set('use_smooth', [True]*len(me.polygons))
+    if kind == 'cone': me.set_sharp_from_angle(angle=.8)
     return me
 def sph(m, loc, s, par=None, rot=(0,0,0)): return obj(prim('uvsphere', u_segments=32, v_segments=16, radius=1), m, loc, rot, s if hasattr(s,'__len__') else (s,)*3, par)
 def box(m, loc, s, par=None, rot=(0,0,0), bevel=.06):
@@ -54,11 +55,20 @@ def limb(m, a, b, r, par=None, r2=None):
     a, b = Vector(a), Vector(b); d = b-a; o = cyl(m, (a+b)/2, r, d.length, par, r2=r2); o.rotation_euler = d.to_track_quat('Z','Y').to_euler(); return o
 def subsurf(o, n=2): x = o.modifiers.new('Subdivision', 'SUBSURF'); x.levels = x.render_levels = n; return o
 def copies(src, places):
-    """Instancing: every copy shares one mesh."""
+    """Instancing: every copy shares one mesh; a source in several parts is first joined into one."""
+    if len(src) > 1:
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); mats = []
+        for o in src:
+            me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world); m = o.data.materials[0]
+            if m not in mats: mats.append(m)
+            me.polygons.foreach_set('material_index', [mats.index(m)]*len(me.polygons)); bm.from_mesh(me)
+        me = bpy.data.meshes.new('joined'); bm.to_mesh(me); bm.free(); [me.materials.append(m) for m in mats]; src = [obj(me)]; src[0].hide_render = False; hide = src[0]
+    else: hide = None
     for p, r, s in places:
         root = bpy.data.objects.new('i', None); C.objects.link(root); root.location = p; root.rotation_euler = (0,0,r); root.scale = (s,)*3
         for o in src:
             c = o.copy(); C.objects.link(c); c.parent = root
+    if hide: hide.hide_render = True
 def groom(o, n, length, m, r=.012, children=12, feather=None):
     """Fur / feather groom on a particle hair system."""
     o.data.materials.append(m); md = o.modifiers.new('groom', 'PARTICLE_SYSTEM'); p = o.particle_systems[0].settings
@@ -444,20 +454,19 @@ def fury(loc, s):
     for x in (-.37,.37):
         sph(eye, (x,-.72,1.52), (.29,.2,.27), R); sph(pu, (x*.8,-.905,1.49), (.085,.05,.13), R); lids.append((limb(blk, (x-.3,-.86,1.80), (x+.3,-.86,1.80), .085, R), x))
     mouth = sph(mat('furymouth', (1,.16,.01), .5, emit=3), (0,-.80,.88), (.52,.14,.1), R); rim = sph(blk, (0,-.76,.88), (.6,.14,.16), R)
-    fangs = [(limb(wh, (x,-.93,0), (x,-.95,-.17), .06, R, .005), x) for x in (-.33,-.12,.12,.33)]
-    horns = [limb(blk, (x*.55,-.1,2.0), (x*1.0,-.15,2.55), .15, R, .01) for x in (-1,1)]
+    fangs = [(limb(wh, (x,-.93,0), (x,-.94,-.12), .065, R, .035), x) for x in (-.33,-.12,.12,.33)]
     hair = []
     for i in range(15): a = i*2.4; rr = .09*i**.5*1.6; o = limb((fl, fy)[i % 2], (0,0,0), (0,0,1), .19, R, .0); hair.append((o, rr*math.cos(a), .1+rr*math.sin(a), random.uniform(.55,1.1), random.uniform(0,6)))
     arms = []
     for sg in (-1,1):
-        g = bpy.data.objects.new('claw', None); C.objects.link(g); g.parent = R; subsurf(sph(skin, (0,0,0), .26, g), 1); [limb(blk, (d,-.08,.15), (d*1.6,-.2,.45), .07, g, .01) for d in (-.15,0,.15)]; arms.append((sg, limb(skin, (0,0,0), (0,0,1), .14, R), limb(skin, (0,0,0), (0,0,1), .13, R), g))
+        g = bpy.data.objects.new('claw', None); C.objects.link(g); g.parent = R; subsurf(sph(skin, (0,0,0), .26, g), 1); arms.append((sg, limb(skin, (0,0,0), (0,0,1), .14, R), limb(skin, (0,0,0), (0,0,1), .13, R), g))
     def pose(t, m, size, scared=0):
         R.scale = (max(size,.001)*(1+.03*math.sin(t*11)), max(size,.001), max(size,.001)*(1-.03*math.sin(t*11))); R.rotation_euler = (0, .06*math.sin(t*4), .08*math.sin(t*2.3)); w.default_value = 7+t*.5
         hh = (.05,.15,.24,.34)[m]; mouth.scale = (.52,.14,hh); rim.scale = (.6,.14,hh+.07)
         for o, x in fangs: o.location.z = .88+hh*.72-.08
         for o, x in lids: o.rotation_euler = (0, 1.5708+(1 if x > 0 else -1)*(.5*scared-.42*(1-scared)), 0)
         for o, x, y, l, ph in hair: L = l*(1+.35*math.sin(t*13+ph)); span(o, (x,y,1.95), (x*1.5+.16*math.sin(t*8+ph), y, 2.0+L))
-        for sg, up, fo, g in arms: a = Vector((sg*.85,-.1,1.25)); c = Vector((sg*(1.45+.12*math.sin(t*9)), -.55, 2.0+.16*math.sin(t*9+sg))) if not scared else Vector((sg*.62, -.95, 1.35+.06*math.sin(t*30))); e = ik2(a, c, .72, .72, (sg,0,-.6)); span(up, a, e); span(fo, e, c); g.location = c; g.rotation_euler = (0, sg*.3, 0)
+        for sg, up, fo, g in arms: a = Vector((sg*.85,-.1,1.25)); c = Vector((sg*(1.12+.05*math.sin(t*9)), -.45, .70+.06*math.sin(t*9+sg))) if scared < 1 else Vector((sg*.62, -.95, 1.35+.06*math.sin(t*30))); e = ik2(a, c, .72, .72, (sg,0,-.6)); span(up, a, e); span(fo, e, c); g.location = c; g.rotation_euler = (0, sg*.3, 0)
     return R, pose
 def s_globe():
     """Map opening: a real Earth (NASA Blue Marble), the flight route drawing itself to Japan, then the dive.
@@ -503,7 +512,7 @@ def traffic():
         for R, d, x0, v, lane, i in fleet: R.location = ((x0+d*v*t+22) % 44-22, 10.5 if lane else 9.1, .59+.03*abs(math.sin(t*9+i))); R.rotation_euler = (0, .012*math.sin(t*9+i), 0)
     return drive
 def volcano(sh):
-    k = int(sh[1:]); trip = 17 <= k <= 19; green = 9 <= k <= 11 or trip; calm = k == 8; import json
+    fam = sh[0] == 'q'; k = 18 if fam else int(sh[1:]); trip = 17 <= k <= 19; roll = fam and int(sh[1:]) in (1,2,3,4,5,22); green = 9 <= k <= 11 or trip; calm = k == 8; import json
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); mth = json.load(open(here+'/src/mouths.json')).get(sh, ''); talk = lambda f: int(mth[f]) if f < len(mth) else 0
     T8 = json.load(open(here+'/src/timings.json')); spell = round((T8.get('p13',2.4)+.15)*24); melt = (spell+round((T8.get('p16',2)+.15)*24))/24
     if calm: mth = '0'*spell+json.load(open(here+'/src/mouths.json')).get('p16', '')   # the dhikr is said first, then the villain melts
@@ -527,11 +536,11 @@ def volcano(sh):
     # foreground ledge and what lies beyond it
     edge = lambda c: (-2.6*max(0, min(1, (c.y-1.7-.5*noise.noise(Vector((c.x*.8,0,0))))/.5)))+.10*noise.noise(c*.9)+.05*noise.noise(c*3)
     if green:
-        gr = mat('meadow', (.10,.22,.035), .95, bump=.6, scale=5); ground(gr, 90, 160, fn=lambda c: .35*noise.noise(c*.12)*min(1, abs(c.y)/8)+.03*noise.noise(c*2))
+        gr = mat('meadow', (.10,.22,.035), .95, bump=.6, scale=5); ground(gr, 90, 160, fn=lambda c: .35*noise.noise(c*.12)*min(1, abs(c.y)/8)*(not fam)+.03*noise.noise(c*2))
         bl = prim('cone', cap_ends=False, segments=4, radius1=.03, radius2=0, depth=.4); g1 = obj(bl, mat('blade', (.16,.38,.05), .5)); tuft = []
         for i in range(9): o = g1.copy(); C.objects.link(o); o.location = (random.uniform(-.14,.14),random.uniform(-.14,.14),.16); o.rotation_euler = (random.uniform(-.5,.5),random.uniform(-.5,.5),0); tuft.append(o)
         g1.hide_render = True
-        spread = lambda n, y0, y1: [((x*(.4+.09*(y+8)),y,0), random.uniform(0,6), random.uniform(.5,1.05)) for x, y in ((random.uniform(-9,9), y0+(y1-y0)*random.random()**1.6) for _ in range(n)) if abs(x*(.4+.09*(y+8))) > 1.9 or not -3.4 < y < 1.5]
+        spread = lambda n, y0, y1: [((x*(.4+.09*(y+8)),y,0), random.uniform(0,6), random.uniform(.5,1.05)) for x, y in ((random.uniform(-9,9), y0+(y1-y0)*random.random()**1.6) for _ in range(n)) if abs(x*(.4+.09*(y+8))) > 1.9 or not -3.4 < y < 1.5] if not fam else [((x,y,0), random.uniform(0,6), random.uniform(.5,1.05)) for x, y in ((random.uniform(-9,9), random.uniform(-46,16)) if roll else (random.uniform(-8,8), random.uniform(-2.7,18)) for _ in range(n*(2 if roll else 1))) if (abs(x) > 2.45 if roll else y > 3.4 or (y < -1.45 and n > 900))]
         copies(tuft, spread(1100, -4.5, 20)); [setattr(o,'hide_render',True) for o in tuft]
         for col in ((.95,.12,.2),(1,.72,.05),(.95,.95,.98),(.55,.2,.85)):
             pm = mat('petal%.2f%.2f' % col[:2], col, .5); fl = [limb(mat('stem',(.1,.35,.06),.6), (0,0,0), (0,0,.42), .014), sph(mat('heart',(1,.7,.05),.6), (0,-.03,.44), (.055,.04,.055))]+[sph(pm, (.1*math.cos(a),-.01,.44+.1*math.sin(a)), (.07,.02,.045), rot=(0,-a,0)) for a in (i*2*math.pi/6 for i in range(6))]
@@ -542,7 +551,7 @@ def volcano(sh):
             a = i*2.4; rr = 1.45*((i+.5)/17)**.5; me_ = prim('icosphere', subdivisions=4, radius=1)
             for v in me_.vertices: v.co *= 1+.30*noise.noise(v.co*2.6+Vector((i,0,0)))+.16*noise.noise(v.co*7)
             tr_.append(obj(me_, (pk, pk2)[i % 2], (rr*math.cos(a), rr*math.sin(a)*.8, 2.95-.45*rr+.3*math.sin(i*3.1)), (0,0,i), (.62,.58,.5)))
-        copies(tr_, [(Vector(p), r_, s_) for p, r_, s_ in (((-3.5,2.4,0),.3,1.25),((3.9,3.4,0),2.2,1.3),((-5.4,6.5,0),1.1,1.35),((6.4,8,0),4,1.4),((-7.6,11.5,0),5,1.5),((3.9,13,0),3,1.2),((9,14,0),2,1.5),((-4.4,16,0),.5,1.3))]); [setattr(o,'hide_render',True) for o in tr_]
+        copies(tr_, [(Vector(p), r_, s_) for p, r_, s_ in (((-3.5,2.4,0),.3,1.25),((3.9,3.4,0),2.2,1.3),((-5.4,6.5,0),1.1,1.35),((6.4,8,0),4,1.4),((-7.6,11.5,0),5,1.5),((3.9,13,0),3,1.2),((9,14,0),2,1.5),((-4.4,16,0),.5,1.3))] if not fam else [(Vector((sg*random.uniform(3.9,7), y, 0)), y, random.uniform(1.1,1.5)) for y in range(-44,16,5) for sg in (-1,1)] if roll else [(Vector(p), r_, 1.25) for p, r_ in (((-4.6,6.5,0),1.1),((5.2,7.5,0),4),((-7.6,11.5,0),5),((9,14,0),2))]); [setattr(o,'hide_render',True) for o in tr_]
     else:
         ground(hot('basalt', .9, .60), 40, 200, fn=edge); lk = hot('lake', .55, .47); ground(lk, 900, 2, amp=0, z=-1.5)
         st = subsurf(obj(prim('icosphere', subdivisions=2, radius=1), mat('stone', (.07,.06,.06), .85, bump=1, scale=3)), 1)
@@ -553,15 +562,15 @@ def volcano(sh):
     for v in ash.vertices: v.co *= 1+.28*noise.noise(v.co*2.1)+.12*noise.noise(v.co*5)
     am = mat('ash', (.045,.03,.028) if not (green or calm) else (.75,.75,.78), 1); power = {1:1.25,2:1,3:.35,4:1.7,5:1.1,6:.3,7:.25,8:.6,15:1.6}.get(k, 0)
     D = [(obj(drop, dm), random.random(), random.uniform(0,6.28), random.uniform(.15,1), random.uniform(.6,1)) for _ in range(int(210*power))] if not green else []
-    S = [(obj(ash, am), i/34, random.uniform(0,6.28), random.uniform(.6,1)) for i in range(34 if not green else 5)]
-    fm = mat('fallen', (1,.66,.78), .6); F_ = [(obj(prim('uvsphere', u_segments=8, v_segments=4, radius=1), fm), random.random(), random.uniform(-4,4), random.uniform(-4,6)) for _ in range(70 if green else 0)]
+    S = [(obj(ash, am), i/34, random.uniform(0,6.28), random.uniform(.6,1)) for i in range(34 if not green else 0 if fam else 5)]
+    fm = mat('fallen', (1,.66,.78), .6); F_ = [(obj(prim('uvsphere', u_segments=8, v_segments=4, radius=1), fm), random.random(), random.uniform(-4,4), random.uniform(.5,8) if fam else random.uniform(-4,6)) for _ in range(70 if green else 0)]
     E = [(obj(drop, dm), random.random(), random.uniform(-4,4), random.uniform(-2,7)) for _ in range(0 if green or calm else 46)]
     car_at = {1:((0,-1.1,.03),.0,1.5),2:((1.35,-.9,.03),-.35,1.05),3:((-1.0,-.6,.03),.35,1.05),6:((1.1,-.8,.03),-.3,1.1),9:((0,.6,0),.15,1.15),10:((0,-1,0),.0,1.5),11:((0,-.4,0),.12,1.35),19:((0,-1,0),.25,1.45)}.get(k)
     R = None
     if car_at:
         R, W, face = toy_car(*car_at)
         if k < 9: lost = W[1]; lost.parent = None; lost.scale = (car_at[2],)*3; lost.rotation_euler = (0,1.45,.3); lost.location = Vector(car_at[0])+Vector((1.35,-1.0,.2) if k == 1 else (-.2,-1.9,.2))
-    pose = None; villain = None; drive = traffic() if k in (17,18) else None
+    pose = None; villain = None; drive = traffic() if k in (17,18) and not fam else None
     if k in (4,8,15): VR, villain = fury({4:(1.5,1.2,-.1),8:(1.35,.3,0),15:(0,-.3,-.05)}[k], 1)
     if k in (2,5,6): B, pose = bird({5:(0,-1,0),2:(2.2,-.1,.0),6:(2.35,.2,0)}[k], {5:.12}.get(k,-.3), {5:1.35}.get(k,.55)); 
     if k == 5: sph(mat('perch', (.09,.075,.07), .85, bump=1, scale=3), (0,-.8,-.55), (1.5,1.0,.62))
@@ -616,14 +625,239 @@ def volcano(sh):
         if k in (1,4) or (k == 2 and t < .8): co.rotation_mode = 'XYZ'; co.data.shift_x = .006*math.sin(t*61)*power; co.data.shift_y = .006*math.sin(t*53+1)*power
     return step
 
-step = volcano(name.split(':')[1]) if name.startswith('volcano') else globals()['s_'+name]()
-r = sc.render; r.engine = 'CYCLES'; c = sc.cycles; c.samples = spp; c.seed = 3; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.use_adaptive_sampling = True; c.adaptive_threshold = .05; c.max_bounces = 5; c.transparent_max_bounces = 48; c.device = 'CPU'
+# ---- the family in 3D, and the open jeep they drive
+def empty(par=None, loc=(0,0,0)): o = bpy.data.objects.new('e', None); C.objects.link(o); o.parent = par; o.location = loc; return o
+def lathe(m, prof, sx=1, sy=1, par=None, loc=(0,0,0), fold=0, n=48):
+    """Solid of revolution from (radius, height) pairs; fold adds cloth pleats that deepen towards the hem."""
+    bm = bmesh.new(); rings = [[bm.verts.new((r*sx*(1+fold*j/len(prof)*math.sin(9*a+j*.5))*math.cos(a), r*sy*(1+fold*j/len(prof)*math.sin(9*a+j*.5))*math.sin(a), z)) for a in (i*2*math.pi/n for i in range(n))] for j, (r, z) in enumerate(prof)]
+    for p, q in zip(rings, rings[1:]):
+        for i in range(n): bm.faces.new((p[i], p[(i+1) % n], q[(i+1) % n], q[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('lathe'); bm.to_mesh(me); bm.free(); me.polygons.foreach_set('use_smooth', [True]*len(me.polygons)); return subsurf(obj(me, m, loc, par=par), 1)
+def tube(m, r, par, closed=False, n=2):
+    c = bpy.data.curves.new('tube', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 3; c.use_fill_caps = True; s = c.splines.new('POLY'); s.points.add(n-1); s.use_cyclic_u = closed; c.materials.append(m); o = bpy.data.objects.new('tube', c); C.objects.link(o); o.parent = par
+    def draw(pts): s.points.foreach_set('co', [v for p in pts for v in (*p, 1)]); c.update_tag()
+    return o, draw
+FACE = (.35,.33,.39)
+def front(x, z, off=0):
+    a = FACE[0]*(1-.20*max(0, -z/FACE[2])**1.5); return -FACE[1]*math.sqrt(max(.02, 1-(x/a)**2-(z/FACE[2])**2))-off
+def person(who):
+    """One of the family. pose(t, mouth 0-3, ...) drives face, IK arms and legs. Front is -Y, feet at z = 0."""
+    boy, mum, dad = who == 'salim', who == 'maryam', who == 'ahmad'
+    hip, sh, hc, bw = (.50,.90,1.30,.17) if boy else (.84,1.36,1.80,.20 if mum else .235)
+    R = empty(); H = empty(R, (0,0,hc-.33)); F = empty(H, (0,0,.33))      # root, neck pivot, face centre
+    skin = mat('skin'+who, (.86,.50,.33), .48); q = skin.node_tree.nodes['Principled BSDF'].inputs; q['Subsurface Weight'].default_value = .12; q['Subsurface Radius'].default_value = (.08,.03,.02)
+    blk = mat('frame', (.012,.012,.014), .25); wh = mat('eyew', (.95,.95,.95), .12); pu = mat('pupil', (.006,.005,.005), .05); ir = mat('irisb', (.16,.07,.025), .15); hair = mat('hair'+who, (.045,.018,.010) if not dad else (.16,.08,.045), .75); red = mat('lipin', (.20,.012,.014), .5); tg = mat('tongue', (.75,.16,.16), .4); lip = mat('lip'+who, (.62,.14,.13) if mum else (.42,.15,.09), .5)
+    top = mat('top'+who, {'salim':(.98,.66,.08),'ahmad':(.20,.48,.80),'maryam':(.30,.66,.44)}[who], .85, bump=.15, scale=40); low = mat('low'+who, {'salim':(.20,.17,.035),'ahmad':(.16,.115,.055),'maryam':(.085,.045,.03)}[who], .9, bump=.15, scale=40); shoe = mat('shoe', (.015,.015,.017), .35)
+    # head
+    h = obj(prim('uvsphere', u_segments=48, v_segments=32, radius=1), skin, par=F)
+    for v in h.data.vertices: c = v.co; k_ = 1-.20*max(0, -c.z)**1.5; v.co = (c.x*FACE[0]*k_, c.y*FACE[1], c.z*FACE[2])
+    limb(skin, (0,.02,-.30), (0,.03,-.50), .105, F)
+    if not mum: [sph(skin, (x,.03,-.02), (.055,.07,.095), F) for x in (-.355,.355)]
+    sph(skin, (0,front(0,-.045)-.03,-.045), (.050,.055,.045) if not dad else (.062,.075,.055), F)
+    eyes_ = []
+    for x in (-.128,.128):
+        y = front(x, .055)+.030; e = empty(F, (x,y,.055)); sph(wh, (0,0,0), (.098,.062,.108), e); g = empty(e); sph(ir, (0,-.050,0), (.052,.022,.055), g); sph(pu, (0,-.062,0), (.034,.016,.037), g); sph(mat('spark', (1,1,1), .1, emit=2), (.016,-.078,.020), .010, g)
+        lid = sph(skin, (0,-.006,0), (.106,.068,.116), e); br = limb(hair, (-.078,0,0), (.078,0,0), .021 if not mum else .013, F); eyes_.append((g, lid, br, 1 if x > 0 else -1, x))
+        if mum: tube(blk, .008, e, n=7)[1]([(.100*math.sin(a), -.052*math.cos(a)-.012, .060+.050*math.cos(a)) for a in (i*.32-.96 for i in range(7))])
+        else:                                             # rounded square glasses
+            tube(blk, .0125, e, True, 24)[1]([(.122*(abs(math.cos(a))**.5)*math.copysign(1, math.cos(a)), -.088, .112*(abs(math.sin(a))**.5)*math.copysign(1, math.sin(a))) for a in (i*math.pi/12 for i in range(24))]); tube(blk, .011, e, n=2)[1]([((.118 if x > 0 else -.118), -.088, .03), (.24 if x > 0 else -.24, .30, .03)])
+    if not mum: yb = front(.128, .055)-.058; limb(blk, (-.012,yb,.075), (.012,yb,.075), .011, F)
+    N = 15; fill, teeth, tong = ([obj(bpy.data.meshes.new('m'), m_, par=F) for m_ in (red, wh, tg)])
+    for o in (fill, teeth, tong): o.data.from_pydata([(0,0,0)]*(2*N), [], [(i, i+1, N+i+1, N+i) for i in range(N-1)]); o.data.materials.clear(); o.data.materials.append({fill:red, teeth:wh, tong:tg}[o])
+    edge_, rim = tube(lip, .0105, F, True, 2*N-2)
+    def mouth(m, smile, shout):
+        o = (0,.055,.105,.160)[m]*(1+.45*shout); w = .125-.012*m+.03*shout; zc = -.185+.25*o; xs = [(-1+2*i/(N-1)) for i in range(N)]; bow = lambda u: max(0, 1-u*u)**.55
+        up = min(.6, max(0, -smile*1.7)); c_ = [zc-o*.5*up+smile*.07*(u*u-.5) for u in xs]; t_ = [z+o*up*bow(u) for z, u in zip(c_, xs)]; b_ = [z-o*(1-up)*bow(u) for z, u in zip(c_, xs)]
+        for ob, hi, lo, off in ((fill, t_, b_, .006), (teeth, t_, [z-min(.034, o*.36)*bow(u) for z, u in zip(t_, xs)], .010), (tong, [z+o*.34*bow(u*1.25) for z, u in zip(b_, xs)], b_, .009)):
+            ob.hide_render = m == 0; ob.data.vertices.foreach_set('co', [v for zz in (hi, lo) for u, z in zip(xs, zz) for v in (u*w, front(u*w, z, off), z)]); ob.data.update()
+        rim([(u*w, front(u*w, z, .006), z) for u, z in zip(xs, t_)]+[(u*w, front(u*w, z, .006), z) for u, z in list(zip(xs, b_))[-2:0:-1]])
+    if boy:
+        puff = prim('icosphere', subdivisions=3, radius=1)
+        for v in puff.vertices: v.co *= 1+.16*noise.noise(v.co*2.2)
+        for i in range(150):
+            z = 1-2*(i+.5)/150; a = i*2.39996; d = Vector((math.sqrt(1-z*z)*math.cos(a), math.sqrt(1-z*z)*math.sin(a), z))
+            if z > (.50 if d.y < -.25 else -.05 if d.y < .35 else -.45): obj(puff, hair, (d.x*.37, d.y*.35+.02, d.z*.41), (i,i*2,0), (.088+.018*math.sin(i*5),)*3, F)
+    if dad:
+        for x in (-1,1): subsurf(sph(hair, (x*.325,.09,.05), (.05,.17,.15), F), 1)
+        subsurf(sph(hair, (0,.27,0), (.27,.08,.20), F), 1); [tube(hair, .006, F, n=6)[1]([(x0+.05*u*s_, -.05+.10*u, .385+.09*math.sin(u*2.2)) for u in (j/5 for j in range(6))]) for x0, s_ in ((-.05,-1),(0,1),(.05,2))]
+    if mum:
+        cl = mat('hijab', (.012,.175,.19), .85, bump=.12, scale=45); bm = bmesh.new(); rings = []; A = (.425,.425,.475)
+        for j in range(21):
+            th = math.radians(47+133*max(0, j-2)/18); s_, y_ = math.sin(th), -A[1]*math.cos(th); sq = 1 if j > 2 else (.80,.90,.97)[j]; rings.append([bm.verts.new((A[0]*s_*math.cos(p)*sq*(.84+.16*min(1, j/9)), y_+(.10,.03,0)[j] if j < 3 else y_, A[2]*s_*math.sin(p)*sq)) for p in (i*math.pi/24 for i in range(48))])
+        for p, q_ in zip(rings, rings[1:]):
+            for i in range(48): bm.faces.new((p[i], p[(i+1) % 48], q_[(i+1) % 48], q_[i]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('hijab'); bm.to_mesh(me); bm.free(); me.polygons.foreach_set('use_smooth', [True]*len(me.polygons)); subsurf(obj(me, cl, (0,.055,.0), par=F), 1)
+        lathe(cl, ((.20,hc-.22),(.27,hc-.33),(.31,hc-.42),(.39,sh-.06),(.47,sh-.20),(.51,sh-.34),(.52,sh-.42),(.50,sh-.425)), 1, .74, R, fold=.10)
+    # body
+    lathe(top, ((.001,hip-.05),(bw*.94,hip-.05),(bw*1.05,hip+.08),(bw*1.08,hip+(sh-hip)*.45),(bw*1.02,sh-.10),(bw*.72,sh-.01),(.10,sh+.045),(.09,sh+.05)), 1, .76, R)
+    if not mum: o = lathe(top, ((.095,sh+.02),(.135,sh+.035),(.15,sh+.0),(.125,sh-.015)), 1, .95, R)
+    if dad: lathe(mat('belt', (.03,.015,.01), .4), ((bw*1.0,hip-.02),(bw*1.08,hip-.01),(bw*1.08,hip+.04),(bw*1.0,hip+.05)), 1, .78, R); box(mat('buckle', (.7,.7,.72), .2, 1), (0,-bw*.85,hip+.015), (.07,.02,.06), R, bevel=.01); [sph(wh, (0,-bw*.80,hip+.14+.11*i), (.012,.008,.012), R) for i in range(4)]
+    legs = []
+    if mum: skirt = lathe(low, ((bw*1.0,hip+.06),(bw*1.45,hip-.10),(bw*1.85,hip*.5),(bw*2.15,.10),(bw*2.17,.04)), 1, .85, R, fold=.08)
+    for x in (-1,1): g = empty(R); sph(shoe, (0,-.06,.055), (.075,.15,.065), g); legs.append((x, limb(low, (0,0,0), (0,0,1), bw*.50, R, r2=bw*.44), limb(low, (0,0,0), (0,0,1), bw*.44, R, r2=bw*.46), sph(low, (0,0,0), bw*.45, R), g))
+    sl = (sh-hip)*.56 if boy else .29; rw = .052 if boy else .060; arms = []
+    for x in (-1,1):
+        g = empty(R); sph(skin, (0,0,.045), (.052,.032,.060), g); [limb(skin, (d,0,.085), (d*1.25,-.012,.145), .0155, g) for d in (-.036,-.012,.012,.036)]; [sph(skin, (d*1.25,-.012,.147), .0155, g) for d in (-.036,-.012,.012,.036)]; limb(skin, (-x*.035,0,.03), (-x*.088,-.02,.085), .017, g); sph(skin, (-x*.088,-.02,.085), .017, g)
+        arms.append((x, limb(top, (0,0,0), (0,0,1), rw*1.35, R, r2=rw*1.30), limb(top if mum else skin, (0,0,0), (0,0,1), rw*(1.2 if mum else .86), R, r2=rw*(1.05 if mum else .72)), sph(top, (0,0,0), rw*1.33, R), sph(top if mum else skin, (0,0,0), rw*(1.2 if mum else .9), R), g))
+    belt = tube(mat('strap', (.02,.02,.025), .7), .020, R, n=9); belt[0].hide_render = True; yb_ = .44 if mum else bw*.80+.03
+    belt[1]([(bw*(.9-1.7*u), -yb_*(.72+.36*math.sin(math.pi*min(1, u+.12))), sh-.02-(sh-hip-.08)*u) for u in (i/8 for i in range(9))])
+    def pose(t, m=0, mood=0, smile=.5, look=(0,0), yaw=0, nod=0, tilt=0, shout=0, hands=None, feet=None, seat=False, lean=0, seed=0):
+        """mood: 1 angry, -1 sad or scared. hands / feet: targets in body space, (left, right) as x = -1, 1."""
+        talk_ = m > 0; H.rotation_euler = (nod+.035*math.sin(t*5.2+seed)*(1.6 if talk_ else .4), tilt+.02*math.sin(t*2.1+seed), yaw+.03*math.sin(t*1.7+seed)); R.scale = (1,1,1+.006*math.sin(t*3+seed)); mouth(m, smile, shout)
+        blink = (t+seed*.7) % 2.9 < .12
+        for g, lid, br, sg, x in eyes_:
+            g.location = (look[0]*.034, 0, look[1]*.036); lid.hide_render = not blink; zb = .195+.02*(mood < 0)-.022*max(0, mood)+.006*m; br.location = (x, front(x, zb)-.012-(0 if mum else .012), zb); br.rotation_euler = (0, 1.5708+-sg*(.42*max(0, mood)+.34*min(0, mood)), 0)
+        hs = hands or ((-(bw+.10),-.06,hip+.02), (bw+.10,-.06,hip+.02))
+        for (x, up, fo, s1, el, g), c in zip(arms, hs):
+            a = Vector((x*(bw*.98),0,sh-.085)); c = Vector(c); v = c-a; c = a+v.normalized()*min(v.length, sl*1.98); e = ik2(a, c, sl, sl, (x*.55,.45,-.6)); span(up, a, e); span(fo, e, c); s1.location = a; el.location = e; g.location = c; g.rotation_mode = 'QUATERNION'; g.rotation_quaternion = (c-e).to_track_quat('Z','Y')
+        for (x, th, sh_, kn, ft), c in zip(legs, feet or ((-bw*.62,0,0),(bw*.62,0,0))):
+            for o in (th, sh_, kn, *ft.children): o.hide_render = seat or (mum and o in (th, sh_, kn))
+            a = Vector((x*bw*.5,0,hip-.04)); c = Vector(c); an = c+Vector((0,0,.08)); L_ = (hip-.04-.08)*.505; e = ik2(a, an, L_, L_, (0,-1,0)); span(th, a, e); span(sh_, e, an); kn.location = e; ft.location = c
+        belt[0].hide_render = not seat
+        if mum: skirt.hide_render = seat
+    return R, pose
+def jeep():
+    """Open-top family jeep; front is -Y, driver on the right as in Japan. Seats: dad, mum, boy."""
+    R = empty(); red = mat('jeep', (.80,.035,.03), .24); q = red.node_tree.nodes['Principled BSDF'].inputs; q['Coat Weight'].default_value = 1
+    blk = mat('tyre', (.02,.02,.022), .8, bump=.5, scale=25); dk = mat('trim', (.03,.03,.034), .5); chrome = mat('chrome', (.85,.87,.9), .12, 1); cream = mat('seat', (.62,.36,.18), .6, bump=.1, scale=30); lamp = mat('lamp', (1,.93,.72), .2, emit=1.2)
+    subsurf(box(red, (0,-1.18,.90), (1.66,1.30,.56), R, bevel=.16)); subsurf(box(red, (0,.55,.72), (1.98,2.35,.40), R, bevel=.12)); [subsurf(box(red, (x,.55,1.02), (.12,2.25,.36), R, bevel=.05)) for x in (-.95,.95)]; subsurf(box(red, (0,1.70,1.02), (1.98,.12,.40), R, bevel=.05)); subsurf(box(red, (0,-.52,1.08), (1.92,.20,.30), R, bevel=.07))
+    box(dk, (0,-1.84,.80), (1.20,.06,.34), R, bevel=.03); [box(chrome, (x*.17,-1.88,.80), (.05,.03,.28), R, bevel=.01) for x in (-3,-2,-1,0,1,2,3)]; box(chrome, (0,-1.94,.50), (1.95,.14,.16), R, bevel=.05); [(cyl(chrome, (x,-1.83,.98), .17, .10, R, rot=(1.5708,0,0)), sph(lamp, (x,-1.87,.98), (.135,.05,.135), R)) for x in (-.66,.66)]
+    [subsurf(box(red, (x,y,.86), (.42,1.00,.14), R, bevel=.06)) for x in (-.96,.96) for y in (-1.15,1.15)]; tube(chrome, .022, R, n=4)[1]([(-.86,-.50,1.20),(-.84,-.56,1.44),(.84,-.56,1.44),(.86,-.50,1.20)])
+    [subsurf(box(cream, (x,y,z), (w,.16,.62), R, rot=(-.12,0,0), bevel=.06)) for x, y, z, w in ((-.50,.42,1.18,.66),(.50,.42,1.18,.66),(0,1.42,1.42,1.4))]
+    bpy.ops.mesh.primitive_torus_add(major_radius=.20, minor_radius=.022, rotation=(1.15,0,0)); o = bpy.context.object; o.data.materials.append(dk); o.parent = R; o.location = (-.50,-.30,1.33); limb(dk, (-.50,-.30,1.33), (-.50,-.50,1.12), .03, R)
+    wheels = []; lamp_ = mat('hub', (.62,.63,.66), .45)
+    for x, y in ((-.96,-1.15),(.96,-1.15),(-.96,1.15),(.96,1.15)):
+        w = empty(R, (x,y,.42)); s_ = empty(w); bpy.ops.mesh.primitive_torus_add(major_radius=.29, minor_radius=.14, major_segments=48, minor_segments=20, rotation=(0,1.5708,0)); o = bpy.context.object; o.data.materials.append(blk); o.data.polygons.foreach_set('use_smooth', [True]*len(o.data.polygons)); o.parent = s_; cyl(lamp_, (0,0,0), .21, .18, s_, (0,1.5708,0)); [cyl(dk, (sg*.095,.11*math.cos(a),.11*math.sin(a)), .03, .02, s_, (0,1.5708,0)) for a in (i*2*math.pi/5 for i in range(5)) for sg in (-1,1)]; wheels.append((w, s_))
+    return R, wheels, {'ahmad':(-.50,.16,.06), 'maryam':(.50,.16,.06), 'salim':(0,1.10,1.12)}
+def s_family():
+    """Turntable check of the cast."""
+    flat((.55,.72,.9), .9); ground(mat('floor', (.55,.5,.42), .9), 60, 2, amp=0); area((-3,-5,5), (0,0,1), 420, 4); ps = []
+    for who, x, kw in (('ahmad',-.95,dict(m=1)),('salim',0,dict(m=3,mood=1,shout=1,smile=-.3)),('maryam',.95,dict(mood=-1,smile=-.3))): R, p = person(who); R.location = (x,0,0); p(1, **kw); ps.append(p)
+    J, W, S = jeep(); J.location = (.6,4.6,0); J.rotation_euler = (0,0,.35)
+    for who, kw in (('ahmad',dict(hands=((-.12,-.44,1.36),(.16,-.44,1.36)))),('maryam',dict(hands=((-.1,-.5,1.0),(.45,-.55,1.5)))),('salim',dict(m=2))): R, p = person(who); R.parent = J; R.location = S[who]; p(1, seat=True, **kw)
+    cam((0,-4.6,1.9), (0,0,1.35), 30)
+
+def ball_():
+    me = prim('icosphere', subdivisions=3, radius=1)
+    for v in me.vertices: v.co *= 1+.3*noise.noise(v.co*2.3)
+    return me
+def road(sh):
+    """The family trip: 'q1'..'q22' share one meadow, one road and one mountain. Driving shots keep the jeep still and move the world."""
+    import json; here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); load = lambda p: json.load(open(f'{here}/src/{p}.json')); k = int(sh[1:])
+    beat = next(b for b in load('episodes')['s7_burkan']['beats'] if b['bg'] == sh+'.mp4'); mth = load('mouths').get(beat.get('vo'), ''); who = beat.get('who'); T = (frames-10)/24
+    talk = lambda f, c: int(mth[f]) if c == who and f < len(mth) else 0
+    drive = k <= 5 or k == 22; stony = 5 <= k <= 21; hot_ = k >= 11
+    old = set(bpy.data.objects); base = volcano(sh); co = sc.camera; co.animation_data_clear(); tg = co.constraints[0].target
+    world = empty(); [setattr(o, 'parent', world) for o in set(bpy.data.objects)-old if o.type == 'EMPTY' and o != tg and o != world]
+    # the road: asphalt with a broken white line, or the stony side track
+    dirt = mat('dirt', (.30,.19,.10), .95, bump=1, scale=5); asph = mat('asphalt', (.05,.05,.056), .85, bump=.3, scale=30); paint = mat('paint', (.85,.85,.82), .6)
+    strip = obj(prim('grid', x_segments=2, y_segments=60, size=1), dirt if stony else asph, (0,0,.05), (0,0,0), (2.3,60,1) if drive else (30,4.6,1)); strip.location.y += 0 if drive else 1.0
+    if not stony: [box(paint, (x,0,.055), (.10,120,.02), bevel=.005) for x in (-2.1,2.1)]; [box(paint, (1.55,y,.058), (.12,1.6,.02), world, bevel=.005) for y in range(-60,20,4)]
+    rock = subsurf(obj(prim('icosphere', subdivisions=2, radius=1), mat('pebble', (.26,.23,.20), .9, bump=1, scale=6)), 1)
+    for v in rock.data.vertices: v.co *= 1+.35*noise.noise(v.co*1.7)
+    if stony:
+        n0 = set(bpy.data.objects); copies([rock], [((random.uniform(-2.1,2.1),random.uniform(-16,14),.06) if drive else (random.uniform(-6,6),random.uniform(-1.1,3.2),.06), random.uniform(0,6), random.uniform(.03,.11)) for _ in range(260)]); [setattr(o, 'parent', world) for o in set(bpy.data.objects)-n0 if o.type == 'EMPTY']
+    rock.hide_render = True
+    sm0 = prim('icosphere', False, subdivisions=2, radius=1)
+    for v in sm0.vertices: c_ = v.co*(1+.45*noise.noise(v.co*1.9+Vector((3,1,0)))); v.co = (c_.x*.17*(1.25-.75*c_.z), c_.y*.15*(1.25-.75*c_.z), c_.z*.27)
+    shard = obj(sm0, mat('shard', (.50,.47,.44), .6, bump=.4, scale=9)); shard.hide_render = not 5 <= k <= 20
+    if k == 4:                                       # the fork: a dirt track leaves the road by a signpost
+        box(dirt, (6.3,-15.2,.06), (8.4,3.4,.03), world, bevel=.005); wd = mat('wood4', (.45,.25,.10), .8, wood=True); limb(wd, (2.75,-12.6,0), (2.75,-12.6,1.9), .07, world); box(wd, (3.05,-12.7,1.65), (1.0,.06,.34), world, bevel=.02); limb(wd, (3.55,-12.7,1.65), (3.90,-12.7,1.65), .24, world, .01)
+    dust = [(obj(ball_(), mat('dust', (.42,.29,.17), 1)), random.uniform(0,6.28), random.random()) for _ in range(16 if k == 5 else 0)]
+    # the mountain wakes only from q11 on: a small far fountain and darker ash
+    TOP = Vector((2,31,13.9)); em = mat('spark11', (1,.22,.02), emit=14); dk = mat('ash11', (.10,.085,.085) if hot_ else (.80,.80,.82), 1); ball = prim('icosphere', subdivisions=3, radius=1); puff = prim('icosphere', subdivisions=4, radius=1)
+    for v in puff.vertices: v.co *= 1+.30*noise.noise(v.co*2.1)
+    sparks = [(obj(ball, em), random.random(), random.uniform(0,6.28), random.random()) for _ in range(90 if hot_ else 0)]; smoke = [(obj(puff, dk), i/22, random.uniform(0,6.28)) for i in range(22)]; wis = 1 if hot_ else .42
+    glow = sph(em, TOP-Vector((0,0,.5)), (1.5,1.5,.5)); glow.hide_render = not hot_
+    J, WH, seat = jeep(); cast = {c: person(c) for c in ('ahmad','maryam','salim')}; A, apose = fury((0,0,0), 1) if 9 <= k <= 17 else (None, None)
+    beads = [sph(mat('bead', (1,.30,.03), emit=7), (0,0,0), .03) for _ in range(7 if A else 0)]     # embers run from his chest to Anger
+    spare = WH[1][0]
+    if drive:
+        for c, (R, _) in cast.items(): R.parent = J; R.location = seat[c]
+    else: J.location = (-.55,2.25,0); J.rotation_euler = (0,0,-math.pi/2)
+    if k == 3:
+        tab = empty(cast['salim'][0]); box(mat('tablet', (.02,.02,.025), .3), (0,0,0), (.62,.035,.80), tab, bevel=.02); me = bpy.data.meshes.new('scr'); me.from_pydata([(-.28,-.021,-.36),(.28,-.021,-.36),(.28,-.021,.36),(-.28,-.021,.36)], [], [(0,1,2,3)]); uv = me.uv_layers.new(name='u')
+        for i, c in enumerate(((.02,.20),(.98,.20),(.98,.88),(.02,.88))): uv.data[i].uv = c
+        sm = mat('screen', (0,0,0), .3); n_ = sm.node_tree.nodes; tx = n_.new('ShaderNodeTexImage'); sm.node_tree.links.new(tx.outputs[0], n_['Principled BSDF'].inputs['Emission Color']); n_['Principled BSDF'].inputs['Emission Strength'].default_value = 2.0; obj(me, sm, par=tab); seq = sorted(f for f in os.listdir(os.environ['GLOBE']) if f.startswith('r20_'))
+    # camera: (from, to, target, lens, until what share of the shot)
+    V = {1:[((.60,-5.3,1.05),(.30,-4.7,1.2),(0,0,1.62),27,1)], 2:[((-.9,-3.7,2.15),(-.5,-3.4,2.1),(-.12,0,1.75),33,.5),((1.5,-5.4,1.7),(1.1,-5.0,1.7),(.25,0,2.15),29,1)], 3:[((.5,-3.5,2.5),(.25,-2.9,2.45),(.05,.6,2.05),36,1)], 4:[((1.5,-4.1,2.1),(1.2,-3.8,2.05),(.2,0,1.75),33,1)], 5:[((2.3,-5.3,.95),(2.1,-4.4,.75),(.75,-1.5,.55),33,1)],
+         6:[((-.5,-4.1,1.25),(-.75,-3.5,1.15),(-.88,0,1.02),33,1)], 7:[((.15,-5.0,1.45),(.25,-4.5,1.45),(.42,0,1.28),35,1)], 8:[((.55,-4.0,1.55),(.75,-3.6,1.6),(.95,0,1.50),38,1)], 9:[((.35,-4.9,1.15),(.40,-4.5,1.2),(.45,0,1.20),33,1)], 10:[((.15,-3.1,1.15),(.20,-2.4,1.2),(.25,0,1.28),30,1)], 11:[((.1,-6.4,1.4),(.25,-5.6,1.5),(.75,6,3.6),29,1)], 12:[((-.5,-4.6,1.35),(-.45,-4.1,1.35),(-.2,0,1.62),32,1)],
+         13:[((-.7,-4.3,1.4),(-.65,-4.0,1.4),(-.42,0,1.42),35,.55),((1.0,-5.0,1.5),(.9,-4.7,1.5),(.35,0,1.35),33,1)], 14:[((-.6,-4.0,1.5),(-.7,-3.5,1.5),(-.55,0,1.48),36,.6),((-.1,-4.9,1.3),(0,-4.5,1.3),(.12,0,1.30),33,1)], 15:[((.3,-4.6,1.4),(.4,-4.1,1.3),(.48,0,1.12),35,.52),((.35,-3.6,1.25),(.45,-3.1,1.2),(.48,0,1.05),34,1)], 16:[((.1,-3.4,1.2),(.2,-3.1,1.2),(.28,0,1.24),32,1)], 17:[((.55,-4.2,.9),(.6,-3.6,.75),(.62,0,.85),32,1)],
+         18:[((.35,-4.1,1.3),(.45,-3.6,1.25),(.58,0,1.05),35,1)], 19:[((.4,-3.9,1.3),(.45,-3.5,1.25),(.45,0,1.12),36,1)], 20:[((.05,-5.6,1.3),(.05,-5.3,1.3),(.05,0,2.75),29,1)], 21:[((-.7,-5.2,1.2),(-.75,-4.8,1.25),(-.72,0,1.28),31,1)], 22:[((.5,-3.9,2.35),(.5,-3.2,2.25),(.05,.6,1.95),34,.72),((.70,-6.4,1.05),(.60,-5.3,1.05),(0,0,1.62),27,1)]}[k]
+    area((-2.5,-5,3.5), (0,0,1.2), 170, 3, (1,.93,.84))
+    FL = dict(left=(-1.25,.0), mid=(-.08,-.15), right=(1.28,.0)) if k != 19 else dict(left=(-1.25,.0), mid=(.10,-.18), right=(.74,.0))
+    sm_ = lambda a, b, x: (lambda q: q*q*(3-2*q))(min(1, max(0, (x-a)/(b-a))))
+    def step(f):
+        t = f/24; u = min(1, t/T); base(f); i = next(j for j, v in enumerate(V) if u < v[4] or j == len(V)-1); a, b, aim, lens, end = V[i]; st = V[i-1][4] if i else 0; q = sm_(0, 1, (u-st)/(end-st)); co.location = Vector(a).lerp(Vector(b), q); tg.location = aim; co.data.lens = lens*.78
+        for o, p0, an, z in sparks:
+            g = t+(6 if k > 11 else -.25); p = (g/2.3+p0) % 1; s_ = p*2.3; o.hide_render = g/2.3+p0 < 1; o.location = TOP+Vector((1.8*z*math.cos(an)*s_, 1.8*z*math.sin(an)*s_, (7+5*z)*s_-5*s_*s_)); o.scale = (.26*(1-p*.6),)*3
+        for o, p0, an in smoke:
+            g = t*.16+(2 if k != 11 else 0); p = (g+p0) % 1; o.hide_render = False; wis = 1 if k > 11 else .42 if k < 11 else .42+.58*sm_(.2, .9, t); o.location = TOP+Vector((math.cos(an)*(.4+1.8*p)+4*p*p, math.sin(an)*(.4+1.5*p), .2+8.5*p*wis)); o.scale = ((.6+2.0*p)*wis,)*3; o.rotation_euler = (an, an*2+t*.2, 0)
+        glow.hide_render = not hot_ or (k == 11 and t < .25)
+        P = {c: cast[c][1] for c in cast}; M = {c: talk(f, c) for c in cast}; say = math.sin(t*6.5)
+        if drive:
+            v = {5:5.5}.get(k, 7); d = v*t; burst = .62
+            if k == 5: d = v*min(t, burst)+(v*(1-math.exp(-2.2*(t-burst)))/2.2 if t > burst else 0)
+            world.location.y = d; bump = .012*math.sin(t*23)+.010*math.sin(t*37); J.location = (0,0,bump); J.rotation_euler = (.006*math.sin(t*19), .008*math.sin(t*17), 0)
+            if k == 1 or (k == 22 and i == 1):      # first and last picture: a low hop towards the lens
+                h = t+.16 if k == 1 else t-st*T; L_ = .52; J.location.z += max(0, .30*(1-((h/L_)*2-1)**2)) if h < L_ else -.05*math.exp(-6*(h-L_))*math.cos(18*(h-L_)); J.rotation_euler.x += -.07*math.cos(math.pi*min(1, h/L_))*(h < L_); J.location.y = .5-.9*sm_(0, .6, h)
+            for w, s_ in WH: s_.rotation_euler.x = d/.42
+            if k == 5:
+                flat_ = sm_(burst, burst+.35, t); wob = math.exp(-5*max(0, t-burst))*(t > burst); J.rotation_euler = (.045*flat_+.05*wob*math.sin(t*34), .055*flat_+.05*wob*math.sin(t*41), 0); J.location.z += .16*wob*abs(math.sin((t-burst)*13))-.04*flat_; spare.scale = (1+.22*flat_, 1, 1-.30*flat_); spare.location.z = .42-.10*flat_
+                for o, an, z in dust: g = max(0, t-burst); o.hide_render = not 0 < g < .8; e_ = 1-math.exp(-4*g); o.location = (1.0+math.cos(an)*(.3+.7*z)*e_, -1.3+math.sin(an)*.8*e_+.8*e_, .12+.75*z*e_); o.scale = (.20*math.sin(math.pi*min(1, (g+.06)/.86)),)*3
+                shard.location = (1.0, -1.15-.36-v*burst+d, .24)
+            if k == 4: J.rotation_euler.z = .30*sm_(.55, 1, u); world.location.x = -.9*sm_(.6, 1, u)
+            steer = .05*math.sin(t*2.3)+(.35*sm_(.5, 1, u) if k == 4 else 0); ride = dict(seat=True, lean=0); jl = 1 if k != 5 else 0
+            P['ahmad'](t, M['ahmad'], smile=.8, look=(0,0), yaw=(.35*sm_(.1, .3, u) if k == 4 else -.05), hands=((-.17,-.43+.02*steer,1.34-.5*steer),(.17,-.43,1.34+.5*steer)), seed=1, mood=-1 if k == 5 and t > burst else 0, **ride)
+            P['maryam'](t, M['maryam'], smile=.7, yaw=(-.45 if k == 4 and u < .45 else .25 if k == 4 else .0 if k == 2 else -.2), look=(-.5,0) if k == 4 and u < .45 else (0,0), hands=((-.14,-.48,.98), (.62,-.62,1.62+.03*say) if k == 4 else (.14,-.48,.98)), seed=2, mood=-1 if k == 5 and t > burst else 0, **ride)
+            if k == 3: im = seq[min(len(seq)-1, int(u*1.25*(len(seq)-1)))]; tx.image = bpy.data.images.load(os.path.join(os.environ['GLOBE'], im), check_existing=True); up_ = sm_(0, .16, u); tab.location = (.60, -.34, .75+.72*up_); tab.rotation_euler = (-.18, .10+.03*say, -.10)
+            P['salim'](t, M['salim'], smile=1, hands=((-.34,-.42,1.20+.05*say), (.36,-.36,.62+.66*up_)) if k == 3 else ((-.42,-.30,1.28+.06*math.sin(t*7)), (.42,-.30,1.28+.06*math.cos(t*7))) if k in (1,2) else ((-.25,-.42,.66),(.30,-.48,1.16+.04*say) if k == 22 and i == 0 else (.25,-.42,.66)), yaw=.15 if k == 3 else 0, seed=3, mood=-1 if k == 5 and t > burst else 0, **ride)
+            return
+        flatn = k <= 20; spare.scale = (1.22,1,.70) if flatn else (1,1,1); spare.location.z = .32 if flatn else .42; J.rotation_euler = (.0,.0,-math.pi/2); J.location.z = -.02 if flatn else 0
+        shard.location = (-1.28,.72,.22)
+        # who stands where: father left, Salim in the middle, mother right; the camera never crosses that line
+        pos = {c: list(FL[s_]) for c, s_ in (('ahmad','left'),('salim','mid'),('maryam','right'))}; turn = dict(ahmad=.55, salim=.55, maryam=-.5)
+        kw = dict(ahmad=dict(smile=.3), salim=dict(smile=.3), maryam=dict(smile=.2)); hs = {}
+        rest = lambda c: None
+        if k == 6: pos['ahmad'] = [-.78,.35]; turn['ahmad'] = -.15; hs['ahmad'] = ((-.72,-.20,.72+.05*say),(.34,-.16,.86)); kw['ahmad'].update(nod=.10, look=(-.5,-.5), mood=-1, smile=-.2); kw['salim'].update(mood=1, smile=-.4); turn['salim'] = -.5; kw['maryam'].update(mood=-1)
+        if 7 <= k <= 10: kw['salim'].update(mood=1, smile=-.5, shout=1 if k in (7,10) else 0); kw['maryam'].update(mood=-1, smile=-.5); kw['ahmad'].update(mood=-1, smile=-.1)
+        if k == 7: turn['salim'] = .75; hs['salim'] = ((-.34,-.05,.42),(.30,-.52,.98+.06*say)); hs['maryam'] = ((-.12,-.34,1.02),(.12,-.34,1.02))
+        if k == 8: turn['salim'] = .8; turn['maryam'] = -.32; hs['maryam'] = ((-.10,-.36,1.06+.02*say),(.12,-.34,1.0)); kw['maryam'].update(look=(-.3,-.25), nod=.12, tilt=.10)
+        if k == 9: turn['salim'] = .35; hs['salim'] = ((-.30,-.16,.44),(.30,-.16,.44)); kw['salim'].update(look=(.6,.0))
+        if k == 10: turn['salim'] = .08; sh_ = .03*math.sin(t*31); hs['salim'] = ((-.34+sh_,-.20,.66),(.34+sh_,-.20,.66)); kw['salim'].update(nod=.05, mood=1.7, smile=-.8); pos['maryam'] = [1.95,.6]
+        if k == 11: turn.update(ahmad=2.7, salim=2.95, maryam=3.3); hs['salim'] = ((-.34,-.2,.95*sm_(.3,.7,t)+.45*(1-sm_(.3,.7,t))),)*1+((.34,-.2,.95*sm_(.3,.7,t)+.45*(1-sm_(.3,.7,t))),)
+        if k in (12,13,14): pos['salim'] = [-.52+(.5*(1-sm_(0,.35,t)) if k == 12 else 0),-.22]; turn['ahmad'] = .42; kw['ahmad'].update(nod=.10, look=(.4,-.45), smile=.35); hs['ahmad'] = ((-.34,-.16,.84),(.44,-.24,.98)); turn['maryam'] = -.6; kw['maryam'].update(smile=.1)
+        if k == 12: kw['ahmad']['smile'] = .05; turn['salim'] = -.25; kw['salim'].update(mood=-1, smile=-.6, look=(-.3,.4)); hs['salim'] = ((-.30,-.34,.80+.02*math.sin(t*33)),(.24,-.38,.84+.02*math.sin(t*31)))
+        if k in (13,14): turn['salim'] = -.55; kw['salim'].update(mood=-1, smile=-.3 if k == 13 else 0, look=(-.4,.55), nod=-.10); 
+        if k == 13 and u > .55: hs['ahmad'] = ((-.34,-.16,.84),(.55,-.52,1.06+.03*say)); turn['salim'] = .55; kw['salim'].update(look=(.5,.45)); kw['maryam'].update(mood=-1, smile=-.4); kw['ahmad'].update(mood=-.7, smile=-.15)
+        if k == 14: hs['ahmad'] = ((-.20,-.50,1.22+.05*say),(.44,-.24,.98)); kw['ahmad']['nod'] = .05
+        if 15 <= k <= 20 and k != 19: turn['salim'] = .55; kw['salim'].update(mood=-1 if k in (15,18) else 0, look=(.4,.1), nod=0); kw['maryam'].update(smile=.6, nod=.02, look=(-.35,0))
+        if k == 15: pos['maryam'] = [.95,-.10]; hs['maryam'] = ((-.30,-.52,1.05+.05*say),(.16,-.32,1.0))
+        if k == 16: turn['salim'] = .05; kw['salim'].update(mood=0, smile=.6, look=(0,.2), nod=0); hs['salim'] = ((-.10,-.34,.78),(.10,-.34,.78))
+        if k == 17: kw['salim'].update(smile=.9, mood=0, look=(.6,-.2), nod=0)
+        if k == 18: kw['salim'].update(smile=-.8, mood=-1.3, nod=.10, look=(.35,-.1)); hs['salim'] = ((-.30,-.06,.50),(.02,-.27,.72+.02*say)); kw['maryam'].update(smile=.3)
+        if k == 19: turn.update(salim=1.0, maryam=-.80); hs['salim'] = ((-.24,-.44,.86),(.24,-.44,.86)); hs['maryam'] = ((-.22,-.62,1.02),(.16,-.64,.96)); kw['salim'].update(smile=1, nod=0, tilt=-.10, look=(.3,0)); kw['maryam'].update(smile=1, nod=.03, tilt=.12, look=(-.3,0)); kw['ahmad'].update(smile=.9)
+        if k == 20: pos['ahmad'] = [-.95,.1]; pos['maryam'] = [.95,.1]; turn.update(ahmad=.35, salim=.05, maryam=-.35); hs['ahmad'] = ((-.34,-.16,.84),(.52,-.34,1.0)); hs['maryam'] = ((-.50,-.34,1.0),(.30,-.10,.84)); kw['ahmad'].update(look=(.4,-.4)); kw['salim'].update(smile=1, look=(-.3,.4), mood=0)
+        if k == 21: pos['salim'] = [-.45,-.3]; pos['maryam'] = [.45,.25]; pos['ahmad'] = [-.95,.15]; turn.update(ahmad=.3, salim=.1, maryam=-.3); J_ = abs(math.sin(t*7))*.10; hs['salim'] = ((-.30,-.22,1.16+.05*say),(.30,-.22,1.16-.05*say)); hs['ahmad'] = ((-.34,-.16,.84),(.16,-.50,1.30)); [kw[c].update(smile=1) for c in kw]
+        kneel = .44*(sm_(.0,.16,u) if k == 15 else 1 if 16 <= k <= 18 else .30 if k == 19 else 0)     # the long skirt sinks into the ground: she kneels to his height
+        for c, (R, p) in cast.items():
+            R.location = (*pos[c], J_ if k == 21 and c == 'salim' else -kneel if c == 'maryam' else 0); R.rotation_euler = (0, 0, turn[c]); p(t, M[c], hands=hs.get(c), seed={'ahmad':1,'maryam':2,'salim':3}[c], **kw[c])
+        if A:
+            size = {9:.12+.28*sm_(.0, .8, t), 10:.40+.34*sm_(.2, 1.0, t), 16:.74-.32*sm_(.3, 1, u), 17:max(0, .42*(1-sm_(.25, .97, u)))}.get(k, .74); scared = 1 if k >= 16 else .9 if k == 14 and u > .55 else 0;   # below 1 only the brows worry: raised arms would cut through Salim
+            A.location = Vector((*pos['salim'],0))+Vector((.50+.32*size, .95 if k in (15,16) else .55, 0)) if k not in (9,17) else Vector((.62,-.05,0)); A.location.z = .06
+            sc_ = k == 17; apose(t, talk(f, 'fury'), max(size, .001), scared); A.hide_render = size < .01; A.scale.z *= 1-.45*sm_(.3, 1, u) if sc_ else 1
+            c0 = Vector((*pos['salim'],.78))+Vector((.10,-.16,0)); c1 = A.location+Vector((-.1,-.3*size,1.15*size)); 
+            for n_, o in enumerate(beads): q_ = (n_/7+t*.35) % 1; o.location = c0.lerp(c1, q_)+Vector((.03*math.sin(q_*9+t*5), -.22*math.sin(math.pi*q_), .10*math.sin(math.pi*q_))); o.scale = (.020+.022*min(1, size)*q_,)*3; o.hide_render = size < .05
+    return step
+
+step = volcano(name.split(':')[1]) if name.startswith('volcano') else road(name.split(':')[1]) if name.startswith('road') else globals()['s_'+name]()
+r = sc.render; r.engine = 'CYCLES'; c = sc.cycles; c.samples = spp; c.seed = 3; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.use_adaptive_sampling = True; c.adaptive_threshold = .05; c.max_bounces = 3 if name[:4] == 'road' else 5; c.transparent_max_bounces = 48; c.device = 'CPU'
 r.resolution_x, r.resolution_y = W, H; r.fps = 24; r.use_persistent_data = True; r.image_settings.file_format = 'PNG'
 vt = [i.identifier for i in sc.view_settings.bl_rna.properties['view_transform'].enum_items_static] or []
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = {'storm':.7,'whale':-.3,'town':.35,'robot':0,'room':0,'food':0}.get(name, -.45)
 sc.frame_start, sc.frame_end = 1, frames
-if name == 'globe' or name.startswith('volcano'):   # drawn on twos; ONLY=5,9 renders just those frames for a check
-    sc.view_settings.exposure = .1 if name == 'globe' else -.95 if int(name[9:]) in (9,10,11,17,18,19) else -.1
+if name == 'globe' or name.startswith(('volcano', 'road')):   # drawn on twos; ONLY=5,9 renders just those frames for a check
+    sc.view_settings.exposure = .1 if name == 'globe' else -.95 if name[0] == 'r' or int(name[9:]) in (9,10,11,17,18,19) else -.1
     for f in [int(x) for x in os.environ['ONLY'].split(',')] if 'ONLY' in os.environ else range(0, frames, 2):
         if os.path.exists(f'{out}_{f//2:04d}.png') and 'ONLY' not in os.environ: continue
         sc.frame_set(f+1); step(f); r.filepath = f'{out}_{f//2:04d}'; bpy.ops.render.render(write_still=True)
