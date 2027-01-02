@@ -459,8 +459,35 @@ def fury(loc, s):
         for o, x, y, l, ph in hair: L = l*(1+.35*math.sin(t*13+ph)); span(o, (x,y,1.95), (x*1.5+.16*math.sin(t*8+ph), y, 2.0+L))
         for sg, up, fo, g in arms: a = Vector((sg*.85,-.1,1.25)); c = Vector((sg*(1.45+.12*math.sin(t*9)), -.55, 2.0+.16*math.sin(t*9+sg))) if not scared else Vector((sg*.62, -.95, 1.35+.06*math.sin(t*30))); e = ik2(a, c, .72, .72, (sg,0,-.6)); span(up, a, e); span(fo, e, c); g.location = c; g.rotation_euler = (0, sg*.3, 0)
     return R, pose
+def s_globe():
+    """Map opening: a real Earth (NASA Blue Marble), the flight route drawing itself to Japan, then the dive.
+    public/earth.jpg and earth-topo.png are example/img/earth-blue-marble.jpg and earth-topology.png of the npm package three-globe."""
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.002,.004,.012,1); stars(420); [setattr(o, 'location', -o.location) for o in list(C.objects) if o.type == 'EMPTY' and random.random() < .5]
+    pub = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/public/'; P = lambda la, lo, d=1: Vector((math.cos(math.radians(la))*math.cos(math.radians(lo)), math.cos(math.radians(la))*math.sin(math.radians(lo)), math.sin(math.radians(la))))*d
+    m = mat('earth', (.1,.2,.4), .55, metal=.001); t = m.node_tree; b = t.nodes['Principled BSDF']; tc = t.nodes.new('ShaderNodeTexCoord'); mp = t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1,-1,1); t.links.new(tc.outputs['Object'], mp.inputs[0])
+    im = []
+    for f in ('earth.jpg', 'earth-topo.png'): i = t.nodes.new('ShaderNodeTexEnvironment'); i.image = bpy.data.images.load(pub+f); t.links.new(mp.outputs[0], i.inputs[0]); im.append(i)
+    im[1].image.colorspace_settings.name = 'Non-Color'; t.links.new(_mix(t, im[0].outputs[0], (1.9,1.75,1.6), 1, 'MULTIPLY'), b.inputs['Base Color']); bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .9; bp.inputs['Distance'].default_value = .03; t.links.new(im[1].outputs[0], bp.inputs['Height']); t.links.new(bp.outputs[0], b.inputs['Normal'])
+    obj(prim('uvsphere', u_segments=192, v_segments=96, radius=1), m)
+    a = bpy.data.materials.new('air'); a.use_nodes = True; T = a.node_tree; N, L = T.nodes, T.links; N.clear(); lw = N.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .5; rg = N.new('ShaderNodeMapRange'); rg.interpolation_type = 'SMOOTHSTEP'; rg.inputs[1].default_value = .55; rg.inputs[2].default_value = .9; rg.inputs[4].default_value = .6; L.new(lw.outputs['Facing'], rg.inputs[0])   # thin blue limb of air
+    em = N.new('ShaderNodeEmission'); em.inputs[0].default_value = (.16,.45,1,1); em.inputs[1].default_value = 1.6; tr = N.new('ShaderNodeBsdfTransparent'); mx = N.new('ShaderNodeMixShader'); L.new(rg.outputs[0], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], N.new('ShaderNodeOutputMaterial').inputs['Surface']); obj(prim('uvsphere', u_segments=128, v_segments=64, radius=1.025), a)
+    A, J = P(25,42), P(35.36,138.73); om = A.angle(J); way = lambda u: (A*math.sin((1-u)*om)+J*math.sin(u*om))/math.sin(om)*(1.004+.16*math.sin(math.pi*u))
+    gold = mat('route', (1,.62,.05), .4, emit=3.5); dots = [(limb(gold, way(i/90), way((i+.62)/90), .0065), i/90) for i in range(90)]
+    Pn = bpy.data.objects.new('plane', None); C.objects.link(Pn); wh = mat('hull', (.92,.94,.97), .25); rd = mat('tail', (.9,.06,.08), .3)
+    subsurf(sph(wh, (0,0,0), (.16,.62,.16), Pn), 1); box(wh, (0,.02,0), (1.25,.24,.035), Pn, bevel=.01); box(rd, (0,-.52,.17), (.04,.2,.3), Pn, bevel=.01); box(wh, (0,-.52,.04), (.46,.14,.03), Pn, bevel=.01); [cyl(rd, (x,.1,-.07), .055, .22, Pn, rot=(1.5708,0,0)) for x in (-.33,.33)]; sph(mat('glass', (.02,.05,.1), .1), (0,.44,.075), (.09,.1,.06), Pn)
+    Q = bpy.data.objects.new('pin', None); C.objects.link(Q); Q.rotation_euler = J.to_track_quat('Z','Y').to_euler(); pr = mat('pin', (1,.03,.05), .25, emit=.5); cyl(pr, (0,0,.5), .02, 1, Q, r2=.27); sph(pr, (0,0,1.12), .33, Q); sph(mat('dot', (1,1,1), .3, emit=1), (0,0,1.12), (.14,.14,.36), Q)
+    l = bpy.data.lights.new('sun', 'SUN'); l.energy = 4.2; l.angle = .01; so = bpy.data.objects.new('sun', l); C.objects.link(so); so.rotation_euler = P(34,92).to_track_quat('Z','Y').to_euler()
+    cam(P(24,62,5), (0,0,0), 46); co = sc.camera; tg = co.constraints[0].target; ease = lambda q: q*q*(3-2*q)
+    def step(f):
+        q = f/max(frames-1, 1); u = ease(min(1, max(0, (q-.06)/.66))); z = max(0, (q-.70)/.30)**2.0
+        la, lo = 22+(35.36-22)*ease(min(1, q/.8)), 58+(138.73-58)*ease(min(1, q/.8)); d = 4.5-.7*ease(min(1, q/.7)); d = 1+(d-1)*(.17/(d-1))**z; co.location = P(la-9*(1-z)*.6, lo, d); tg.location = P(la, lo)*(.0+.9*min(1, z*3)); co.data.clip_start = .001
+        for o, i in dots: o.hide_render = i > u-.015 or z > .9
+        p = way(u); n = p.normalized(); fw = (way(min(1, u+.01))-way(max(0, u-.01))).normalized(); rt = fw.cross(n).normalized(); from mathutils import Matrix; Pn.matrix_world = Matrix.Translation(p+n*.025) @ Matrix((rt, fw, rt.cross(fw))).transposed().to_4x4() @ Matrix.Scale(.36*(1-.5*u), 4); Pn.hide_render = u > .985
+        for c_ in Pn.children: c_.hide_render = u > .985
+        g = min(1, max(0, (u-.9)/.1)); g = g*(1+.5*math.sin(g*math.pi)); Q.location = J*1.0; Q.scale = (max(.0001, .16*g*min(1, (d-1)/2.2)),)*3
+    return step
 def volcano(sh):
-    k = int(sh[1:]); green = 9 <= k <= 11; calm = k == 8; import json
+    k = int(sh[1:]); trip = 17 <= k <= 19; green = 9 <= k <= 11 or trip; calm = k == 8; import json
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); mth = json.load(open(here+'/src/mouths.json')).get(sh, ''); talk = lambda f: int(mth[f]) if f < len(mth) else 0
     T8 = json.load(open(here+'/src/timings.json')); spell = round((T8.get('p13',2.4)+.15)*24); melt = (spell+round((T8.get('p16',2)+.15)*24))/24
     if calm: mth = '0'*spell+json.load(open(here+'/src/mouths.json')).get('p16', '')   # the dhikr is said first, then the villain melts
@@ -477,6 +504,9 @@ def volcano(sh):
     me = bpy.data.meshes.new('mount'); bm.to_mesh(me); bm.free(); me.polygons.foreach_set('use_smooth', [True]*len(me.polygons))
     side = mat('mountgreen', (.13,.24,.07), .9, bump=.8, scale=2) if green else hot('mount', .62, .55, (1,1,.16), (.05,.038,.034)); obj(me, side, (2.0,31,-1.4))
     TOP = Vector((2.0,31,13.9))
+    if trip:                                         # snow cap, dark forest slopes
+        t_ = side.node_tree; b_ = t_.nodes['Principled BSDF']; ge = t_.nodes.new('ShaderNodeNewGeometry'); sp_ = t_.nodes.new('ShaderNodeSeparateXYZ'); t_.links.new(ge.outputs['Position'], sp_.inputs[0]); nz = t_.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = .9; nz.inputs['Detail'].default_value = 9; t_.links.new(ge.outputs['Position'], nz.inputs['Vector'])
+        ma = t_.nodes.new('ShaderNodeMath'); ma.operation = 'MULTIPLY_ADD'; ma.inputs[1].default_value = 7; t_.links.new(nz.outputs[0], ma.inputs[0]); t_.links.new(sp_.outputs['Z'], ma.inputs[2]); mr = t_.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = 10.2; mr.inputs[2].default_value = 11.4; t_.links.new(ma.outputs[0], mr.inputs[0]); t_.links.new(_mix(t_, (.075,.13,.17), (.93,.96,1), mr.outputs[0], 'MIX'), b_.inputs['Base Color'])
     if not green: sph(mat('throat', (1,.28,.03), emit=9), TOP-Vector((0,0,1.2)), (1.7,1.7,.5))
     # foreground ledge and what lies beyond it
     edge = lambda c: (-2.6*max(0, min(1, (c.y-1.7-.5*noise.noise(Vector((c.x*.8,0,0))))/.5)))+.10*noise.noise(c*.9)+.05*noise.noise(c*3)
@@ -490,6 +520,13 @@ def volcano(sh):
         for col in ((.95,.12,.2),(1,.72,.05),(.95,.95,.98),(.55,.2,.85)):
             pm = mat('petal%.2f%.2f' % col[:2], col, .5); fl = [limb(mat('stem',(.1,.35,.06),.6), (0,0,0), (0,0,.42), .014), sph(mat('heart',(1,.7,.05),.6), (0,-.03,.44), (.055,.04,.055))]+[sph(pm, (.1*math.cos(a),-.01,.44+.1*math.sin(a)), (.07,.02,.045), rot=(0,-a,0)) for a in (i*2*math.pi/6 for i in range(6))]
             copies(fl, [(p, r*.15, s*1.25) for p, r, s in spread(120, -4, 16)]); [setattr(o,'hide_render',True) for o in fl]
+        # cherry trees: instanced, blossom on subdivided puffs
+        bark = mat('bark', (.10,.05,.035), .9, bump=.8, scale=9); pk = mat('blossom', (.95,.27,.46), .75, bump=1, scale=9); pk2 = mat('blossom2', (1,.50,.66), .75, bump=1, scale=9); tr_ = [limb(bark, (0,0,0), (.1,0,1.3), .17, r2=.11), limb(bark, (.1,0,1.2), (-.7,.1,2.3), .1, r2=.05), limb(bark, (.1,0,1.2), (.85,0,2.2), .1, r2=.05), limb(bark, (.1,0,1.3), (.1,.2,2.5), .09, r2=.05)]
+        for i in range(17):
+            a = i*2.4; rr = 1.45*((i+.5)/17)**.5; me_ = prim('icosphere', subdivisions=4, radius=1)
+            for v in me_.vertices: v.co *= 1+.30*noise.noise(v.co*2.6+Vector((i,0,0)))+.16*noise.noise(v.co*7)
+            tr_.append(obj(me_, (pk, pk2)[i % 2], (rr*math.cos(a), rr*math.sin(a)*.8, 2.95-.45*rr+.3*math.sin(i*3.1)), (0,0,i), (.62,.58,.5)))
+        copies(tr_, [(Vector(p), r_, s_) for p, r_, s_ in (((-3.5,2.4,0),.3,1.25),((3.9,3.4,0),2.2,1.3),((-5.4,6.5,0),1.1,1.35),((6.4,8,0),4,1.4),((-7.6,11.5,0),5,1.5),((3.9,13,0),3,1.2),((9,14,0),2,1.5),((-4.4,16,0),.5,1.3))]); [setattr(o,'hide_render',True) for o in tr_]
     else:
         ground(hot('basalt', .9, .60), 40, 200, fn=edge); lk = hot('lake', .55, .47); ground(lk, 900, 2, amp=0, z=-1.5)
         st = subsurf(obj(prim('icosphere', subdivisions=2, radius=1), mat('stone', (.07,.06,.06), .85, bump=1, scale=3)), 1)
@@ -501,8 +538,9 @@ def volcano(sh):
     am = mat('ash', (.045,.03,.028) if not (green or calm) else (.75,.75,.78), 1); power = {1:1.25,2:1,3:.35,4:1.7,5:1.1,6:.3,7:.25,8:.6,15:1.6}.get(k, 0)
     D = [(obj(drop, dm), random.random(), random.uniform(0,6.28), random.uniform(.15,1), random.uniform(.6,1)) for _ in range(int(210*power))] if not green else []
     S = [(obj(ash, am), i/34, random.uniform(0,6.28), random.uniform(.6,1)) for i in range(34 if not green else 5)]
+    fm = mat('fallen', (1,.66,.78), .6); F_ = [(obj(prim('uvsphere', u_segments=8, v_segments=4, radius=1), fm), random.random(), random.uniform(-4,4), random.uniform(-4,6)) for _ in range(70 if green else 0)]
     E = [(obj(drop, dm), random.random(), random.uniform(-4,4), random.uniform(-2,7)) for _ in range(0 if green or calm else 46)]
-    car_at = {1:((0,-1.1,.03),.0,1.5),2:((1.35,-.9,.03),-.35,1.05),3:((-1.0,-.6,.03),.35,1.05),6:((1.1,-.8,.03),-.3,1.1),9:((0,.6,0),.15,1.15),10:((0,-1,0),.0,1.5),11:((0,-.4,0),.12,1.35)}.get(k)
+    car_at = {1:((0,-1.1,.03),.0,1.5),2:((1.35,-.9,.03),-.35,1.05),3:((-1.0,-.6,.03),.35,1.05),6:((1.1,-.8,.03),-.3,1.1),9:((0,.6,0),.15,1.15),10:((0,-1,0),.0,1.5),11:((0,-.4,0),.12,1.35),19:((0,-1,0),.25,1.45)}.get(k)
     R = None
     if car_at:
         R, W, face = toy_car(*car_at)
@@ -515,20 +553,22 @@ def volcano(sh):
     if k == 11: B, pose = bird((0,-.1,2.05), 0, .95, True)
     if green: area((-4,-7,7), (0,0,1), 520, 4, (1,.95,.85)); ground(gr, 900, 2, amp=0, z=-1.6)
     else: area((-3.5,-6,4.5), (0,-.8,1), 330, 3, (1,.86,.74)); area((3.5,2.2,.6), (0,-1,1), 420, 2.5, (1,.28,.05)); area((-3.5,2.2,.6), (0,-1,1), 420, 2.5, (1,.28,.05))
-    V = {1:((-.3,-8.3,1.3),(.1,0,2.75),31,(-.3,-8.3,1.3)),2:((-.6,-8.0,1.5),(.4,3,3.1),34,(-.3,-7.4,1.5)),3:((1.6,-7.2,2.3),(-.9,3,2.5),34,(1.2,-7.0,2.2)),4:((0,-6.0,.5),(.7,6,4.0),26,(.1,-5.0,.5)),5:((.5,-6.9,1.5),(.1,0,2.1),38,(.25,-6.1,1.5)),6:((-.9,-8,1.9),(.3,3,2.8),36,(-.5,-7.5,1.8)),7:((-3,-7,2.8),(1.2,10,3.4),34,(-2.4,-6.4,2.6)),8:((.4,-6.4,1.2),(.8,8,4.2),28,(.4,-5.6,1.2)),9:((.2,-8.4,1.9),(0,2,2.6),34,(0,-7.6,1.8)),15:((-.3,-7.6,.7),(.1,0,2.35),30,(.1,-6.6,.8)),10:((.4,-8.4,1.1),(0,0,2.5),32,(.1,-7.7,1.1)),11:((1.0,-7.6,1.9),(.1,0,2.3),36,(.7,-7.0,1.9))}[k]
+    V = {1:((-.3,-8.3,1.3),(.1,0,2.75),31,(-.3,-8.3,1.3)),2:((-.6,-8.0,1.5),(.4,3,3.1),34,(-.3,-7.4,1.5)),3:((1.6,-7.2,2.3),(-.9,3,2.5),34,(1.2,-7.0,2.2)),4:((0,-6.0,.5),(.7,6,4.0),26,(.1,-5.0,.5)),5:((.5,-6.9,1.5),(.1,0,2.1),38,(.25,-6.1,1.5)),6:((-.9,-8,1.9),(.3,3,2.8),36,(-.5,-7.5,1.8)),7:((-3,-7,2.8),(1.2,10,3.4),34,(-2.4,-6.4,2.6)),8:((.4,-6.4,1.2),(.8,8,4.2),28,(.4,-5.6,1.2)),9:((.2,-8.4,1.9),(0,2,2.6),34,(0,-7.6,1.8)),15:((-.3,-7.6,.7),(.1,0,2.35),30,(.1,-6.6,.8)),10:((.4,-8.4,1.1),(0,0,2.5),32,(.1,-7.7,1.1)),17:((-.3,-9.5,1.5),(1.0,12,5.2),32,(-.3,-9.5,1.5)),18:((-2.2,-9,1.3),(1.6,20,8.2),40,(-1.5,-8.6,1.3)),19:((.5,-7.8,1.3),(0,0,2.35),33,(.2,-7.1,1.2)),11:((1.0,-7.6,1.9),(.1,0,2.3),36,(.7,-7.0,1.9))}[k]
     cam(*V[:3], V[3], fstop=5 if k in (5,10,11,15) else None); co = sc.camera
-    if k == 1:                                       # clouds to zoom: dive through a cloud deck to the screaming car
+    if k in (1,17):                                  # clouds to zoom: dive through a cloud deck to the screaming car
         co.animation_data_clear(); tg = co.constraints[0].target; cl = bpy.data.materials.new('cloud'); cl.use_nodes = True; T = cl.node_tree; N, L = T.nodes, T.links; N.clear(); far, near = Vector((3,-30,27)), Vector(V[3])
         tc = N.new('ShaderNodeTexCoord'); oi = N.new('ShaderNodeObjectInfo'); ns = N.new('ShaderNodeTexNoise'); ns.noise_dimensions = '4D'; ns.inputs['Scale'].default_value = 1.6; ns.inputs['Detail'].default_value = 8; L.new(tc.outputs['Object'], ns.inputs['Vector']); mw = N.new('ShaderNodeMath'); mw.operation = 'MULTIPLY'; mw.inputs[1].default_value = 50; L.new(oi.outputs['Random'], mw.inputs[0]); L.new(mw.outputs[0], ns.inputs['W'])
         ln = N.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; L.new(tc.outputs['Object'], ln.inputs[0]); ad = N.new('ShaderNodeMath'); ad.operation = 'SUBTRACT'; L.new(ns.outputs[0], ad.inputs[0]); ml = N.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; ml.inputs[1].default_value = .52; L.new(ln.outputs['Value'], ml.inputs[0]); L.new(ml.outputs[0], ad.inputs[1])
-        rg = N.new('ShaderNodeMapRange'); rg.interpolation_type = 'SMOOTHSTEP'; rg.inputs[1].default_value = .04; rg.inputs[2].default_value = .36; rg.inputs[4].default_value = .93; L.new(ad.outputs[0], rg.inputs[0]); em = N.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.1; L.new(_mix(T, (.50,.16,.12), (1,.74,.58), ns.outputs[0], 'MIX'), em.inputs['Color']); tr = N.new('ShaderNodeBsdfTransparent'); mx = N.new('ShaderNodeMixShader'); L.new(rg.outputs[0], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], N.new('ShaderNodeOutputMaterial').inputs['Surface'])
+        rg = N.new('ShaderNodeMapRange'); rg.interpolation_type = 'SMOOTHSTEP'; rg.inputs[1].default_value = .04; rg.inputs[2].default_value = .36; rg.inputs[4].default_value = .93; L.new(ad.outputs[0], rg.inputs[0]); em = N.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.1; L.new(_mix(T, *(((.50,.16,.12), (1,.74,.58)) if k == 1 else ((.62,.78,.98), (1.5,1.5,1.55))), ns.outputs[0], 'MIX'), em.inputs['Color']); tr = N.new('ShaderNodeBsdfTransparent'); mx = N.new('ShaderNodeMixShader'); L.new(rg.outputs[0], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], N.new('ShaderNodeOutputMaterial').inputs['Surface'])
         face_me = (far-near).to_track_quat('Z','Y').to_euler()
         puff = prim('grid', x_segments=1, y_segments=1, size=1)
         for _ in range(46): obj(puff, cl, far.lerp(near, random.uniform(.06,.66))+Vector((random.uniform(-5,5),0,random.uniform(-3.5,3.5))), face_me, (random.uniform(1.8,3.4),random.uniform(1.0,1.8),1))
     def step(f):
-        if k == 1:
-            q = min(1, f/19); q = 1-(1-q)**2.6; co.location = far.lerp(near, q); tg.location = Vector((1.2,12,6)).lerp(Vector(V[1]), q)
-        t = f/24; cool = min(1, max(0, (t-.7)/(melt-.7))) if calm else 0; cool = cool*cool*(3-2*cool); pulse = 1+.25*math.sin(t*9)
+        if k in (1,17):
+            q = min(1, f/(19 if k == 1 else 34)); q = 1-(1-q)**2.6; co.location = far.lerp(near, q); tg.location = Vector((1.2,12,6)).lerp(Vector(V[1]), q)
+        t = f/24
+        if k == 19: bad = min(1, max(0, (t-1.1)/1.3)); bad = bad*bad*(3-2*bad); sun.sun_elevation = math.radians(34-31.5*bad); sun.aerosol_density = 1.2+4*bad; sc.view_settings.exposure = -.95+.55*bad; co.data.shift_x = .010*bad*math.sin(t*61); co.data.shift_y = .010*bad*math.sin(t*53)
+        cool = min(1, max(0, (t-.7)/(melt-.7))) if calm else 0; cool = cool*cool*(3-2*cool); pulse = 1+.25*math.sin(t*9)
         for h in heats: h.default_value = (4.2 if power > .9 else 3)*pulse*(1-cool)
         for w in flows: w.default_value = 3+t*.22
         if calm: sun.sun_elevation = math.radians(3+24*cool); sun.aerosol_density = 5-3.6*cool; sc.view_settings.exposure = -.1+.1*cool
@@ -537,6 +577,7 @@ def volcano(sh):
         for o, u, a, z in S:
             p = (u+(t+6)*(.10 if not green else .05)) % 1; r = (.8+5.2*p)*(1 if not green else .28); o.location = TOP+Vector((math.cos(a)*(.5+2.6*p)*z+(5*p*p if not green else 2*p), math.sin(a)*(.5+2*p)*z, .6+(13 if not green else 5)*p)); o.scale = (r*.62*z,)*3; o.rotation_euler = (a, a*2+t*.15, 0)
         for o, u, x, y in E: p = (u+t*.33) % 1; o.location = (x+.4*math.sin(t*3+u*9), y, -.6+6*p); o.scale = (.028*(1-p)+.008,)*3
+        for o, u, x, y in F_: p = (u+t*.16) % 1; o.location = (x+1.6*p+.3*math.sin(t*2+u*9), y, 5.2*(1-p)); o.scale = (.055,.038,.008); o.rotation_euler = (t*3+u*9, t*2+u*5, u*6)
         m = talk(f)
         if R:
             x, y, z = car_at[0]
@@ -544,6 +585,9 @@ def volcano(sh):
             else:
                 b = abs(math.sin(t*6.5)) if k == 10 else 0; R.location = (x, y, z+.28*b); R.rotation_euler = (-.05*b, .04*math.sin(t*6.5), car_at[1]+(.12*math.sin(t*3.2) if k == 10 else 0)); face(m if k == 10 else 1, 0, (.2*math.sin(t*2),0), 1 if 20 < f < 24 else .0)
                 for w in W: w.rotation_euler.x = -t*(9 if k == 10 else 0)
+                if k == 19:                          # snap: the wheel jumps off and rolls away
+                    q = max(0, t-.30); hit = math.exp(-5*q)*(q > 0); R.rotation_euler = (.0, .16*min(1, q*6)+.10*math.sin(q*26)*hit, car_at[1]); R.location.z = z+.22*hit*abs(math.sin(q*14)); face(1 if q == 0 else 3 if q < 1.1 else 2, 1 if q else 0, (.5 if q > .25 else 0, -.1 if q else 0), 0)
+                    if q: W[1].location = (.78+min(1.25, 1.7*q), -.78-min(.7, .8*q), .4+.95*abs(math.cos(q*5.2))*math.exp(-2.2*q)*min(1, q*8)); W[1].rotation_euler.x = -9*min(q, 1.1)
                 if k == 9: q = min(1, t/1.15); q = q*q*(3-2*q); W[1].location = (.78+1.5*(1-q), -.78-.6*(1-q), .4+1.1*math.sin(q*math.pi)); W[1].rotation_euler.x = 9*(1-q)
         if villain: villain(t, m, {4:.35+1.0*min(1,t/1.5),15:1.15+.35*min(1,t/3),8:1.25*(1-cool)**.8 if cool < .985 else 0}[k], 1 if k == 8 and f > spell*.5 else 0)
         if R:
@@ -561,8 +605,14 @@ r.resolution_x, r.resolution_y = W, H; r.fps = 24; r.use_persistent_data = True;
 vt = [i.identifier for i in sc.view_settings.bl_rna.properties['view_transform'].enum_items_static] or []
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = {'storm':.7,'whale':-.3,'town':.35,'robot':0,'room':0,'food':0}.get(name, -.45)
 sc.frame_start, sc.frame_end = 1, frames
+if name == 'globe':                      # smooth camera move, every frame; ONLY=5,9 as below
+    sc.view_settings.exposure = .1
+    for f in [int(x) for x in os.environ['ONLY'].split(',')] if 'ONLY' in os.environ else range(frames):
+        if os.path.exists(f'{out}_{f:04d}.png') and 'ONLY' not in os.environ: continue
+        sc.frame_set(f+1); step(f); r.filepath = f'{out}_{f:04d}'; bpy.ops.render.render(write_still=True)
+    sys.exit()
 if name.startswith('volcano'):           # drawn on twos; ONLY=5,9 renders just those frames for a check
-    sc.view_settings.exposure = -.95 if 9 <= int(name[9:]) <= 11 else -.1
+    sc.view_settings.exposure = -.95 if int(name[9:]) in (9,10,11,17,18,19) else -.1
     for f in [int(x) for x in os.environ['ONLY'].split(',')] if 'ONLY' in os.environ else range(0, frames, 2):
         if os.path.exists(f'{out}_{f//2:04d}.png') and 'ONLY' not in os.environ: continue
         sc.frame_set(f+1); step(f); r.filepath = f'{out}_{f//2:04d}'; bpy.ops.render.render(write_still=True)

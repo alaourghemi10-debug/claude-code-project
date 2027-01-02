@@ -46,6 +46,10 @@
   {"vo": "d1", "bg": "dog.png", "cap": "رجل اشتد عطشه في الطريق|فنزل بئرًا وشرب|ثم رأى كلبًا يلهث من العطش|فملأ خفه ماءً وسقاه|فشكر الله له، فغفر له!", "src": "متفق عليه"},
   {"vo": "d2", "who": "maryam", "bg": "dog.png", "cap": "الرحمة بالحيوان لها أجر|فماذا ستفعل أنت اليوم؟", "chars": ["salim", "maryam"]}]},
  "s7_burkan": {"title": "السيارة التي صرخت فوق البركان", "beats": [
+  {"vo": "p20", "gap": 0.2, "who": "ahmad", "bg": "p20.mp4", "sfx": "meadow", "cap": "نبدأ قصتنا بأحسن الكلام|اللهم صلِّ وسلم وبارك|على سيدنا وحبيبنا|ونبينا محمد"},
+  {"vo": "p17", "gap": 0.15, "who": "salim", "bg": "p17.mp4", "sfx": "meadow", "cap": "وصلنا إلى اليابان!|ما أجمل هذا الجبل!", "chars": ["salim"]},
+  {"vo": "p18", "gap": 0.15, "who": "ahmad", "bg": "p18.mp4", "sfx": "meadow", "cap": "سبحان الله!", "chars": ["salim", "ahmad"]},
+  {"vo": "p19", "gap": 0.35, "who": "maryam", "bg": "p19.mp4", "sfx": "break", "cap": "آه!|انكسرت السيارة!"},
   {"vo": "p1", "gap": 0.15, "hook": true, "bg": "p1.mp4", "sfx": "erupt", "cap": "سيارة تصرخ|فوق بركان!", "who": "car"},
   {"vo": "p2", "gap": 0.15, "who": "salim", "mood": "x", "bg": "p2.mp4", "sfx": "erupt", "cap": "من كسر سيارتي؟!", "chars": ["salim"]},
   {"vo": "p3", "gap": 0.15, "who": "maryam", "mood": "x", "bg": "p3.mp4", "sfx": "erupt", "cap": "أنا يا سليم...|دون قصد", "chars": ["maryam"], "side": "right"},
