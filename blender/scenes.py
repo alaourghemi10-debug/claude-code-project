@@ -486,6 +486,22 @@ def s_globe():
         for c_ in Pn.children: c_.hide_render = u > .985
         g = min(1, max(0, (u-.9)/.1)); g = g*(1+.5*math.sin(g*math.pi)); Q.location = J*1.0; Q.scale = (max(.0001, .16*g*min(1, (d-1)/2.2)),)*3
     return step
+def traffic():
+    """Mountain road with cartoon traffic in two lanes (Japan drives on the left). Returns drive(t)."""
+    tar = mat('tar', (.05,.05,.058), .8, bump=.4, scale=14); wl = mat('line', (.9,.9,.86), .6); tyre = mat('tyre', (.012,.012,.014), .7); gl = mat('pane', (.05,.10,.16), .08); wh = mat('eyew', (.95,.95,.95), .12); pu = mat('eyep', (.01,.01,.012), .06)
+    box(tar, (0,9.8,.28), (160,3.0,.62), bevel=.02); [box(wl, (x*2.4,9.8,.597), (1.2,.09,.01), bevel=.002) for x in range(-16,17)]; [box(wl, (0,y,.597), (160,.07,.01), bevel=.002) for y in (8.45,11.15)]
+    fleet = []
+    for i, (col, L, h, lane, x0, v) in enumerate((((.02,.33,.85),2.1,.62,0,4,4.6), ((1,.60,.03),3.7,1.35,1,-9,3.6), ((.03,.60,.30),2.0,.60,1,1,3.6), ((.95,.95,.97),2.1,.62,0,13,4.6), ((.62,.10,.72),2.0,.66,0,-6,4.6), ((.95,.22,.05),2.2,.6,1,11,3.6))):
+        R = bpy.data.objects.new('v', None); C.objects.link(R); d = 1 if lane else -1; pt = mat('paint%d' % i, col, .22); bus = h > 1
+        box(pt, (0,0,.32+h/2), (L,1.05,h), R, bevel=.16)
+        if bus: [box(gl, (x,0,1.18), (.62,1.08,.5), R, bevel=.06) for x in (-1.2,-.42,.36)]
+        else: box(pt, (-d*.12,0,.32+h+.22), (L*.58,.92,.56), R, bevel=.16); box(gl, (-d*.12,0,.32+h+.20), (L*.48,.96,.34), R, bevel=.08)
+        wheels = [cyl(tyre, (x,y,.28), .28, .2, R, rot=(1.5708,0,0)) for x in (-L*.3,L*.3) for y in (-.5,.5)]
+        for x in (.60,.95): sph(wh, (d*(L/2-.95+x*.62),-.50,.42+h*.72), (.19,.12,.22), R); sph(pu, (d*(L/2-.95+x*.62)+d*.05,-.605,.42+h*.72), (.085,.04,.11), R)
+        fleet.append((R, d, x0, v, lane, i))
+    def drive(t):
+        for R, d, x0, v, lane, i in fleet: R.location = ((x0+d*v*t+22) % 44-22, 10.5 if lane else 9.1, .59+.03*abs(math.sin(t*9+i))); R.rotation_euler = (0, .012*math.sin(t*9+i), 0)
+    return drive
 def volcano(sh):
     k = int(sh[1:]); trip = 17 <= k <= 19; green = 9 <= k <= 11 or trip; calm = k == 8; import json
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); mth = json.load(open(here+'/src/mouths.json')).get(sh, ''); talk = lambda f: int(mth[f]) if f < len(mth) else 0
@@ -545,7 +561,7 @@ def volcano(sh):
     if car_at:
         R, W, face = toy_car(*car_at)
         if k < 9: lost = W[1]; lost.parent = None; lost.scale = (car_at[2],)*3; lost.rotation_euler = (0,1.45,.3); lost.location = Vector(car_at[0])+Vector((1.35,-1.0,.2) if k == 1 else (-.2,-1.9,.2))
-    pose = None; villain = None
+    pose = None; villain = None; drive = traffic() if k in (17,18) else None
     if k in (4,8,15): VR, villain = fury({4:(1.5,1.2,-.1),8:(1.35,.3,0),15:(0,-.3,-.05)}[k], 1)
     if k in (2,5,6): B, pose = bird({5:(0,-1,0),2:(2.2,-.1,.0),6:(2.35,.2,0)}[k], {5:.12}.get(k,-.3), {5:1.35}.get(k,.55)); 
     if k == 5: sph(mat('perch', (.09,.075,.07), .85, bump=1, scale=3), (0,-.8,-.55), (1.5,1.0,.62))
@@ -579,6 +595,7 @@ def volcano(sh):
         for o, u, x, y in E: p = (u+t*.33) % 1; o.location = (x+.4*math.sin(t*3+u*9), y, -.6+6*p); o.scale = (.028*(1-p)+.008,)*3
         for o, u, x, y in F_: p = (u+t*.16) % 1; o.location = (x+1.6*p+.3*math.sin(t*2+u*9), y, 5.2*(1-p)); o.scale = (.055,.038,.008); o.rotation_euler = (t*3+u*9, t*2+u*5, u*6)
         m = talk(f)
+        if drive: drive(t)
         if R:
             x, y, z = car_at[0]
             if k < 9: j = .035*(1 if k == 1 else .5); R.location = (x+j*math.sin(t*47), y, z+abs(j*math.sin(t*31))); R.rotation_euler = (.0, .10+.015*math.sin(t*29), car_at[1]+.05*math.sin(t*6)); face(m if k == 1 else (1 if k != 6 else 0), 1 if k != 6 else .3, (.35*math.sin(t*5), -.05) if k == 1 else (.45 if x > 0 else -.45, .1), .0 if k == 1 else .1)
