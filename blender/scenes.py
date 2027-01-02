@@ -605,14 +605,8 @@ r.resolution_x, r.resolution_y = W, H; r.fps = 24; r.use_persistent_data = True;
 vt = [i.identifier for i in sc.view_settings.bl_rna.properties['view_transform'].enum_items_static] or []
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = {'storm':.7,'whale':-.3,'town':.35,'robot':0,'room':0,'food':0}.get(name, -.45)
 sc.frame_start, sc.frame_end = 1, frames
-if name == 'globe':                      # smooth camera move, every frame; ONLY=5,9 as below
-    sc.view_settings.exposure = .1
-    for f in [int(x) for x in os.environ['ONLY'].split(',')] if 'ONLY' in os.environ else range(frames):
-        if os.path.exists(f'{out}_{f:04d}.png') and 'ONLY' not in os.environ: continue
-        sc.frame_set(f+1); step(f); r.filepath = f'{out}_{f:04d}'; bpy.ops.render.render(write_still=True)
-    sys.exit()
-if name.startswith('volcano'):           # drawn on twos; ONLY=5,9 renders just those frames for a check
-    sc.view_settings.exposure = -.95 if int(name[9:]) in (9,10,11,17,18,19) else -.1
+if name == 'globe' or name.startswith('volcano'):   # drawn on twos; ONLY=5,9 renders just those frames for a check
+    sc.view_settings.exposure = .1 if name == 'globe' else -.95 if int(name[9:]) in (9,10,11,17,18,19) else -.1
     for f in [int(x) for x in os.environ['ONLY'].split(',')] if 'ONLY' in os.environ else range(0, frames, 2):
         if os.path.exists(f'{out}_{f//2:04d}.png') and 'ONLY' not in os.environ: continue
         sc.frame_set(f+1); step(f); r.filepath = f'{out}_{f//2:04d}'; bpy.ops.render.render(write_still=True)
