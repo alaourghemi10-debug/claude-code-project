@@ -57,7 +57,7 @@
   {"vo": "p13", "gap": 0.15, "who": "salim", "mood": "x", "bg": "p8.mp4", "sfx": "cool", "cap": "أعوذ بالله من الشيطان الرجيم", "chars": ["salim"], "src": "صحيح البخاري 6115"},
   {"vo": "p16", "gap": 0.15, "who": "fury", "bg": "p16.mp4", "sfx": "cool", "cap": "لا! لا!|إني أصغر!"},
   {"vo": "p8", "gap": 0.15, "who": "salim", "bg": "p14.mp4", "sfx": "meadow", "cap": "سامحتكِ يا أمي", "chars": ["salim"], "big": true},
-  {"vo": "p12", "gap": 0.9, "who": "maryam", "bg": "p12.mp4", "sfx": "meadow", "ayah": "﴿ وَالْكَاظِمِينَ الْغَيْظَ وَالْعَافِينَ عَنِ النَّاسِ ۗ وَاللَّهُ يُحِبُّ الْمُحْسِنِينَ ﴾", "chars": ["maryam"], "side": "right", "src": "سورة آل عمران: 134"},
+  {"vo": "p12", "gap": 0.9, "who": "maryam", "bg": "p12.mp4", "sfx": "meadow", "ayah": "﴿ وَالْكَاظِمِينَ الْغَيْظَ وَالْعَافِينَ عَنِ النَّاسِ وَاللَّهُ يُحِبُّ الْمُحْسِنِينَ ﴾", "chars": ["maryam"], "side": "right", "src": "سورة آل عمران: 134"},
   {"vo": "p9", "gap": 0.15, "who": "maryam", "bg": "p9.mp4", "sfx": "meadow", "cap": "هيا نصلحها معًا!", "chars": ["salim", "maryam"]},
   {"vo": "p10", "gap": 0.15, "who": "car", "bg": "p10.mp4", "sfx": "meadow", "cap": "عادت عجلتي!|شكرًا يا سليم!"},
   {"vo": "p11", "gap": 0.15, "who": "bird", "bg": "p11.mp4", "sfx": "meadow", "cap": "أخيرًا...|سأنام بهدوء!"}]}
